@@ -601,7 +601,7 @@ capture ETM en le disant. QEMU n'a pas de table ROM : liste vide.
 `summary()`, `region_at(adresse)`), chaque région avec début, fin, sous-régions désactivées,
 accès privilégié et non privilégié, XN et type mémoire (TEX/C/B en ARMv7-M, MAIR en ARMv8-M).
 Sous QEMU 8.2, le débogueur ne peut pas choisir la région (MPU_RNR) : seules les régions
-lisibles sans cela sont décodées, la note le dit.
+lisibles sans cela sont décodées, la note le dit ; QEMU 11 l'accepte, toutes les régions le sont.
 
 <!-- test: examples/faults/faults-m3.elf -->
 ```python

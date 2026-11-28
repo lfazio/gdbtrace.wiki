@@ -77,7 +77,7 @@ sécurisé.
 - **Vue Système, onglet SAU** : SAU_CTRL (activé, ALLNS), nombre de régions, chaque région
   (début, fin, NS ou NSC). Le SAU ne se lit que depuis le monde sécurisé. Sous QEMU 8.2, le
   débogueur ne peut pas choisir la région (SAU_RNR) : seule celle que le firmware a choisie en
-  dernier est décodée, la note le dit.
+  dernier est décodée, la note le dit ; QEMU 11 l'accepte, toutes les régions le sont.
 - **Vue Système, onglet MPU** : la MPU du monde courant ; la case **MPU non sécurisée** la lit
   par l'alias du SCS (0xE002ED90) depuis le monde sécurisé.
 - **Vue Faute** : SFSR et SFAR décodés (SecureFault : INVEP, INVIS, INVER, AUVIOL, INVTRAN…),
