@@ -45,10 +45,13 @@ Les compteurs du DWT n'ont que 8 bits : leurs tours sont rattrapés par les paqu
 Une capture qui dépasse la mémoire (longue exécution, ETM par SWO saturé, ETR lu en continu) s'enregistre : `--trace-record FICHIER` (clé `trace.trace-record`), avec la capture habituelle (`--swo`, `--swo-config`, `--trace`, `--etm-config --etm-port swo` ou `etr`, ou un fichier rejoué).
 
 - `FICHIER` : le flux brut, écrit en continu tel qu'il arrive (octets SWO, trames TPIU, flux ETM de l'ETR) ; OpenCSD ou `--swo-file` le lisent tel quel.
+- `FICHIER.itm` (et son index) : l'ITM seul sur le SWO quand l'ETM arrive par l'ETR (STM32N6) ; `FICHIER` est toujours le flux qui porte l'ETM.
 - `FICHIER.idx` : son index, une ligne JSON par entrée — source, formateur, version de l'ETM, ELF, date ; positions horodatées par l'hôte tous les 256 Ko ou toutes les 0,5 s ; points de synchronisation du flux (trame TPIU, A-sync de l'ETM) ; trous (octets perdus avant l'écriture) ; fin.
 - Pendant l'enregistrement, couverture et timing de toute la trace se calculent au fil du décodage ; l'historique ne garde que les derniers événements.
 
-`--trace-file FICHIER` relit l'enregistrement (son index dit la source) : ITM vers les vues, ETM décodé au fil de la lecture, couverture et timing (vue Timing, `gdbtrace.timing()`) de toute la capture, à mémoire bornée. La relecture écrit `FICHIER.points` : un point de reprise du décodage (octet, rang de l'événement, état des décodeurs) tous les million d'événements. Trace.List se pagine alors depuis le fichier : `gdbtrace.trace_list(40, start=N)` décode la page depuis le dernier point qui la précède ; `gdbtrace.trace_recording()` dit où en est la relecture.
+`--trace-file FICHIER` relit l'enregistrement (son index dit la source ; `FICHIER.itm` s'il existe) : ITM vers les vues, ETM décodé au fil de la lecture, couverture et timing (vue Timing, `gdbtrace.timing()`) de toute la capture, à mémoire bornée. La relecture écrit `FICHIER.points` : un point de reprise du décodage (octet, rang de l'événement, état des décodeurs) tous les million d'événements. Trace.List se pagine alors depuis le fichier : `gdbtrace.trace_list(40, start=N)` décode la page depuis le dernier point qui la précède ; `gdbtrace.trace_recording()` dit où en est la relecture.
+
+Validé sur carte : ETMv4 et ITM en trames TPIU sur le SWO de la Nucleo-F746ZG, ETM de l'ETR et ITM du SWO de la Nucleo-N657X0-Q — flux complet, relu, la trace vue en direct (`tests/test_board_*.py`, `test_trace_recorded_on_disk`).
 
 Le décodage reste en Python : un Mo de trace ETMv4 compressée (QEMU) fait une vingtaine de millions d'événements, et le timing au fil du décodage en coûte quelques microsecondes chacun.
 

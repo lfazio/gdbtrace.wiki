@@ -71,6 +71,9 @@ Sur chaque carte, la session éprouve aussi les mesures et la puce (`extra`, `te
 - les compteurs du DWT (F746, F446) ou de la PMU (N6) ;
 - sur la N6, le monde sécurisé du M55 dans la vue Registres, si ST-LINK_gdbserver expose les
   registres bancaires ;
+- sur la F746, la F446 et la N6, la trace enregistrée sur disque (`--trace-record`, en
+  `--batch`) : flux complet et index, relu, la trace vue en direct ; une page du milieu,
+  décodée depuis un point de reprise, est celle du décodage depuis le début ;
 - si l'outil est installé : la flash de la F446 programmée par le FLM du pack
   Keil.STM32F4xx_DFP (extrait dans `~/.cache/arm/packs/Keil/STM32F4xx_DFP/<version>/`), la flash XSPI de la N6 par le chargeur externe de STM32CubeProgrammer
   (`MX25UM51245G_STM32N6570-NUCLEO.stldr`) ; sinon, ces tests sont ignorés.

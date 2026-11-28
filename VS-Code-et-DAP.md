@@ -7,7 +7,7 @@ GdbTrace a un adaptateur de débogage (Debug Adapter Protocol, DAP) : `python -m
 
    ```bash
    cd vscode/gdbtrace
-   npx @vscode/vsce package          # → gdbtrace-0.1.0.vsix
+   npx @vscode/vsce package --skip-license   # → gdbtrace-0.1.0.vsix (le dépôt n'a pas de fichier de licence)
    code --install-extension gdbtrace-0.1.0.vsix
    ```
 
