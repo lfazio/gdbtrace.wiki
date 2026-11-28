@@ -85,13 +85,17 @@ gdb, quel que soit le serveur :
 
 - un **FLM** de CMSIS-Pack (Keil) : code indépendant de sa position, copié en RAM ;
 - un **chargeur externe `.stldr`** de STM32CubeProgrammer : lié à son adresse en RAM. Un nom seul
-  (`MX66UW1G45G_STM32N6570-NUCLEO.stldr`) est cherché dans le dossier `ExternalLoader` de
-  STM32CubeProgrammer (`GDBTRACE_LOADER_DIR` pour un autre dossier).
+  (`MX25UM51245G_STM32N6570-NUCLEO.stldr`, la flash XSPI d'une Nucleo-N657X0-Q) est cherché dans
+  le dossier `ExternalLoader` de STM32CubeProgrammer : celui de STM32CubeIDE ou de
+  STM32CubeCLT, l'installation autonome (`~/STMicroelectronics/STM32Cube/STM32CubeProgrammer`),
+  ou celui du gestionnaire de paquets de STM32Cube (`~/.local/share/stm32cube/bundles/programmer`) ;
+  `GDBTRACE_LOADER_DIR` pour un autre dossier.
 
 À la programmation (`--program`, Fichier › Programmer…), la cible est remise à zéro. Les segments
 de la mémoire de l'algorithme passent par lui : effacement des secteurs touchés, puis écriture
 page par page. Le reste de l'image passe par le serveur. La vérification prend la fonction
-Verify de l'algorithme (ou Read d'un `.stldr`), sinon une relecture. Le résumé dit ce qu'a écrit
+Verify de l'algorithme (ou Read d'un `.stldr`), sinon une relecture ; un `.stldr` sans Read
+(ceux de la STM32N6) est relu après son Init, qui remet la mémoire externe en mode mappé. Le résumé dit ce qu'a écrit
 chaque algorithme. Chaque appel pose r0-r3, r9 (base statique d'un FLM), sp, lr sur une
 instruction de retour gardée par un breakpoint matériel, puis laisse tourner la cible jusqu'au
 retour. Les appels se font interruptions masquées, sans événement : ni chrono, ni compteurs, ni
@@ -104,7 +108,7 @@ est dite.
 | `--flash-ram ADRESSE:TAILLE` | RAM où placer l'algorithme (code, pile, tampon d'une page) ; un FLM hors pack l'exige |
 
 ```bash
-.venv/bin/python -m gdbtrace fw.elf --stlink --stlink-ap 1 --program --flash-loader MX66UW1G45G_STM32N6570-NUCLEO.stldr
+.venv/bin/python -m gdbtrace fw.elf --stlink --stlink-ap 1 --program --flash-loader MX25UM51245G_STM32N6570-NUCLEO.stldr
 ```
 
 ```bash

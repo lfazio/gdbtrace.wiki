@@ -67,7 +67,7 @@ Sur chaque carte, la session éprouve aussi les mesures et la puce (`extra`, `te
   registres bancaires ;
 - si l'outil est installé : la flash de la F446 programmée par le FLM du pack
   Keil.STM32F4xx_DFP, la flash XSPI de la N6 par le chargeur externe de STM32CubeProgrammer
-  (`MX66UW1G45G_STM32N6570-NUCLEO.stldr`) ; sinon, ces tests sont ignorés.
+  (`MX25UM51245G_STM32N6570-NUCLEO.stldr`) ; sinon, ces tests sont ignorés.
 
 - La carte est trouvée seule : sonde ST-LINK lue dans `/sys`, puis identité de la puce lue
   sans reset, par OpenOCD (F746, F446, G070, F072) ou par ST-LINK_gdbserver (N6, qu'OpenOCD
