@@ -40,6 +40,18 @@ La vue **Compteurs** donne, pour la dernière exécution (Go jusqu'à un breakpo
 
 Les compteurs du DWT n'ont que 8 bits : leurs tours sont rattrapés par les paquets de débordement de l'ITM quand une capture SWO tourne ; sans capture, une exécution de plus de 256 cycles n'en donne la valeur que modulo 256 (marquée « ≈ »). Armés, ils émettent ces paquets sur le SWO : un débit de plus. Rien n'est remis à zéro sur la cible. Dans un script : `gdbtrace.counters()`.
 
+## Trace sur disque
+
+Une capture qui dépasse la mémoire (longue exécution, ETM par SWO saturé, ETR lu en continu) s'enregistre : `--trace-record FICHIER` (clé `trace.trace-record`), avec la capture habituelle (`--swo`, `--swo-config`, `--trace`, `--etm-config --etm-port swo` ou `etr`, ou un fichier rejoué).
+
+- `FICHIER` : le flux brut, écrit en continu tel qu'il arrive (octets SWO, trames TPIU, flux ETM de l'ETR) ; OpenCSD ou `--swo-file` le lisent tel quel.
+- `FICHIER.idx` : son index, une ligne JSON par entrée — source, formateur, version de l'ETM, ELF, date ; positions horodatées par l'hôte tous les 256 Ko ou toutes les 0,5 s ; points de synchronisation du flux (trame TPIU, A-sync de l'ETM) ; trous (octets perdus avant l'écriture) ; fin.
+- Pendant l'enregistrement, couverture et timing de toute la trace se calculent au fil du décodage ; l'historique ne garde que les derniers événements.
+
+`--trace-file FICHIER` relit l'enregistrement (son index dit la source) : ITM vers les vues, ETM décodé au fil de la lecture, couverture et timing (vue Timing, `gdbtrace.timing()`) de toute la capture, à mémoire bornée. La relecture écrit `FICHIER.points` : un point de reprise du décodage (octet, rang de l'événement, état des décodeurs) tous les million d'événements. Trace.List se pagine alors depuis le fichier : `gdbtrace.trace_list(40, start=N)` décode la page depuis le dernier point qui la précède ; `gdbtrace.trace_recording()` dit où en est la relecture.
+
+Le décodage reste en Python : un Mo de trace ETMv4 compressée (QEMU) fait une vingtaine de millions d'événements, et le timing au fil du décodage en coûte quelques microsecondes chacun.
+
 ## Pour aller plus loin
 
 ### Chrono (temps entre deux arrêts)

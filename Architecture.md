@@ -3,6 +3,7 @@ Les modules du paquet `gdbtrace`, de l'interface gdb (GDB/MI) aux vues. Les règ
 ```
 gdbtrace/
   mcp.py                serveur MCP (stdio) : outils pour un agent, sur une BatchSession
+  dap.py                adaptateur DAP (stdio) : VS Code, nvim-dap, Emacs, sur une BatchSession
   core/gdb_backend.py   pilote GDB/MI asynchrone (thread lecteur, jetons, événements)
   core/session.py       API haut niveau (run-control, mémoire, registres, varobjs ; breakpoints
                         à action et à compteur, Go.Till, Step.Till / Step.Change)
@@ -19,7 +20,8 @@ gdbtrace/
                         piles, objets du noyau, contexte et pile d'appels des tâches
   trace/itm.py          décodeur ITM/DWT (instrumentation, PC, exceptions, data trace...)
   trace/tpiu.py         déformateur de trames TPIU
-  trace/swo.py          sources SWO (TCP, fichier), session de trace, stats d'exceptions
+  trace/swo.py          sources SWO (TCP, fichier, capture enregistrée), session de trace, stats d'exceptions
+  trace/record.py       trace sur disque : enregistrement (flux brut, index), relecture, pages
   trace/config.py       programmation ITM/DWT/TPIU (ou SWO CoreSight), commandes TPIU d'OpenOCD
   trace/chips.py        ce qui dépend de la puce : SWO, horloges de trace, funnel/ETF/ETR (STM32N6)
   trace/tmc.py          ETM écrit en RAM par l'ETR, lu en continu ou à l'arrêt
@@ -49,6 +51,7 @@ gdbtrace/
   trace/etm/cycles.py   modèle de cycles Cortex-M3/M4 (durées estimées)
   trace/timing.py       analyse temporelle : pile d'appels, durées, chronogramme
   core/scripting.py     API `gdbtrace` + console Python
+  core/junit.py         rapport JUnit d'un script (--junit) : cas test_*, check()
   core/config.py        configurations de session (YAML) traduites en ligne de commande
   gui/                  fenêtre tkinter, vues détachables, pompe d'événements thread-safe ;
                         gui/config_dialog.py : boîte de dialogue d'une configuration

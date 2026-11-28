@@ -41,6 +41,7 @@
 | `--go` | lancer le programme après la connexion |
 | `--script S` | script Python exécuté après la connexion |
 | `--batch` | sans interface : exécute `--script` puis quitte |
+| `--junit F.xml` | avec `--batch` et `--script` : les fonctions `test_*` du script et les `gdbtrace.check()` sont les cas d'un rapport JUnit ; code de retour 1 si un cas échoue ([Intégration continue](Intégration-continue)) |
 
 ## Trace SWO et ITM
 
@@ -59,7 +60,8 @@
 | Option | Effet |
 | --- | --- |
 | `--etm-sim` | QEMU : ETM simulé |
-| `--trace H:P`, `--trace-file F` | flux TPIU formaté en TCP, ou rejoué depuis un fichier |
+| `--trace H:P`, `--trace-file F` | flux TPIU formaté en TCP, ou rejoué depuis un fichier ; une capture enregistrée par `--trace-record` (son index `F.idx` dit sa source : SWO, TPIU, ETR) est relue avec couverture et timing de toute la trace, et Trace.List paginée |
+| `--trace-record F` | enregistrer la capture (SWO, TPIU, ETR) sur disque : flux brut en continu, index horodaté `F.idx` ([Trace et mesures](Trace-et-mesures)) |
 | `--etm-config` | programmer l'ETM et sa sortie (TPIU, ou ETR) à la connexion |
 | `--etm-port parallel\|swo\|etr` | sortie de l'ETM : port parallèle, broche SWO, ou tampon en RAM écrit par l'ETR (STM32N6) |
 | `--etr-buffer ADRESSE:TAILLE` | avec `--etm-port etr` : tampon de l'ETR (défaut : le symbole `__etr_buffer__` du firmware) |
@@ -133,7 +135,7 @@ trace:
 | `serveur`, déjà lancé | `remote`, `tcl` ; programme de l'hôte servi par gdbserver : `remote-exec`, `args`, `cwd`, `non-stop` | `--remote`, `--tcl`, `--remote-exec`, `--args`, `--cwd`, `--non-stop` |
 | `serveur`, commun | `gdb`, `gdb-port`, `no-load` | `--gdb`, `--gdb-port`, `--no-load` |
 | `os` | `aucun`, `freertos`, `pthread` | `--os` |
-| `script` | chemin | `--script` |
+| `script` | chemin, ou section : `fichier`, `junit` | `--script`, `--junit` |
 | `couverture` | `fusionner`, `exporter` (listes) | `--coverage-merge`, `--coverage` |
 | `trace` | toute option de trace et du terminal : `swo-config`, `swo-hz`, `etm-config`, `etm-port`, `var-trace`, `etm-filter`, `etm-sim`, `mtb`, `semihosting`, `rtt`… | la même option |
 

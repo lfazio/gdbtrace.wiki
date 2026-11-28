@@ -145,6 +145,7 @@ seuil = int(os.environ.get("SEUIL", "100"))
 | `sys.exit(n)` / `raise SystemExit(n)` | n | |
 | erreur de GdbTrace ou de gdb (`GdbError`, `RuntimeError`, `ValueError`, `OSError`, `TimeoutError`) | 1 | `erreur : …` sur stderr |
 | autre exception, `assert` compris | 1 | trace Python |
+| un `gdbtrace.check()` en échec, ou avec `--junit` un cas en échec ou en erreur | 1 | « ✗ nom » ; le rapport JUnit |
 
 Dans tous les cas, la session est fermée proprement : gdb et le serveur sont arrêtés, et la
 cible est arrêtée sauf avec `--go`. Dans le GUI, `sys.exit` termine seulement le script.
@@ -920,6 +921,22 @@ verifie("sensors[1].status", 5)                 # tick & 0xFF
 sys.exit(1 if echecs else 0)
 ```
 
+### Cas de test et rapport JUnit
+
+`gdbtrace.check(nom, condition, message="")` affiche « ✓ nom » ou « ✗ nom : message » et rend
+la condition ; en `--batch`, un `check` en échec rend le code de retour 1. Avec `--junit
+rapport.xml`, les fonctions `test_*` du script sont aussi des cas (assertion : échec,
+exception : erreur, durée et sortie) : voir [Intégration continue](Intégration-continue).
+
+<!-- test -->
+```python
+gdbtrace.break_("fib", temporary=True)
+gdbtrace.go()
+gdbtrace.wait(5)
+gdbtrace.check("arrêt dans fib", gdbtrace.s.frame().func == "fib")
+gdbtrace.check("capteur 2", gdbtrace.eval("sensors[1].id", "dec") == "2", "id attendu : 2")
+```
+
 ### Journaliser une variable à chaque passage (CSV)
 
 <!-- test -->
@@ -1120,9 +1137,10 @@ gdbtrace.cov.export("couverture.html")
 | `etm_etr(buffer=None, stall=False, cycle_accurate=False, timestamps=False)` | ETM par l'ETR (tampon en RAM, `(adresse, taille)` ou `__etr_buffer__`) ; cycles mesurés, horodatage |
 | `etm_config(**options)` | ETM et TPIU parallèle |
 | `etm_filter(*plages, start=(), stop=())` | filtre de la trace ETM ; sans argument : tout le code |
-| `trace_list(n=30)`, `calls(n=40)` | Trace.List, flot d'appels |
+| `trace_list(n=30, start=None)`, `calls(n=40)` | Trace.List (`start` : une page de la capture enregistrée relue, index absolus), flot d'appels |
+| `trace_recording()` | trace sur disque : capture enregistrée (`--trace-record`) ou relue (`--trace-file`) — fichier, source, taille, durée, événements, points de reprise |
 | `trace_find(requête, n=50000, show=20)`, `trace_export(fichier, n=100000)` | Trace.FindAll (adresse, fonction, « exception SysTick », texte) ; listing en CSV |
-| `timing(top=20, unit="us", n=None, kind=None)`, `timeline(n=30, unit="us")` | durées |
+| `timing(top=20, unit="us", n=None, kind=None)`, `timeline(n=30, unit="us")` | durées (trace sur disque, `n=None` : toute la trace, calculée au fil du décodage) |
 | `distribution(nom, bins=20, unit="us", log=None, n=None, show=True)` | Trace.STATistic.DISTribution → `Distribution` (`bins`, `percentiles`, `longest`, `summary()`) |
 | `cov.summary()`, `cov.list(top, file=None)`, `cov.files()` | couverture |
 | `cov.save(f)`, `cov.load(f, merge=True)`, `cov.export(f)`, `cov.reset()` | campagnes, rapports |
@@ -1136,6 +1154,7 @@ gdbtrace.cov.export("couverture.html")
 | `gdb(cli)`, `monitor(cmd)` | commandes gdb et `monitor` brutes |
 | `terminal()`, `terminal_send(texte)`, `term` | texte du semihosting et du RTT, envoi ; l'objet `Terminal` |
 | `run_script(chemin)` | exécute un autre script |
+| `check(nom, condition, message="")` | cas de test en ligne (✓ / ✗), compté dans le code de retour et le rapport JUnit |
 | `symbols` | table des symboles de l'ELF (pyelftools), chargée à la demande |
 | `config` | configuration de la session (dict, copie en lecture seule), ou `None` |
 | `session` | la session gdb (section 11) |

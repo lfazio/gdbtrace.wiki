@@ -10,6 +10,12 @@ la F446 et la F072. Ce que chaque carte a validé, jalon par jalon :
 support RTOS d'OpenOCD (`--rtos`), le port de trace parallèle et la MTB d'un M0+.
 Les tests ETM comparent notre décodeur à OpenCSD si `tools/build_opencsd.sh` a été lancé
 (sinon ce test est ignoré) ; la trace ETM nécessite `pip install capstone` (extra `etm`).
+`tests/test_dap.py` pilote l'adaptateur DAP par un client DAP en Python (sous-processus,
+comme VS Code) sur la démo QEMU, FreeRTOS et un programme de l'hôte ; `tests/test_junit.py`
+vérifie le rapport JUnit (cas réussis, en échec, en erreur) d'un vrai `--batch` ;
+`tests/test_record.py` enregistre puis relit des captures (couverture, timing, événements et
+pages égaux au décodage en mémoire) et relit une grande capture à mémoire bornée :
+`GDBTRACE_TRACE_MB` en fixe la taille (0,1 Mo par défaut ; quelques minutes par Mo).
 Les exemples de [Scripting Python](Scripting) et les liens entre pages (`tests/test_docs.py`)
 se vérifient sur le sous-module `Documentations/`, ce wiki : sans lui (`git submodule update
 --init`), ces tests sont ignorés.

@@ -1,6 +1,6 @@
 Un agent peut déboguer à votre place, ou avec vous : `python -m gdbtrace.mcp` est un serveur
 MCP (Model Context Protocol) sur stdio. L'agent ouvre une session GdbTrace sans interface,
-comme le mode batch, et la pilote par 63 outils.
+comme le mode batch, et la pilote par 64 outils.
 
 ### Mise en route pas à pas
 
@@ -88,7 +88,8 @@ nouveau `connect` ferme la précédente.
 | `symbols`, `add_symbols` | fonctions et variables de l'ELF ; symboles d'un autre ELF (`offset`) |
 | `peripheral` | registres décodés d'un périphérique d'après le SVD (`svd` : le charger) ; sans `name` : la liste |
 | `threads` (`select`), `rtos`, `task`, `queues`, `task_times` | threads d'un programme de l'hôte ; tâches FreeRTOS, contexte d'une tâche, queues et mutex, temps par tâche |
-| `trace_list`, `trace_find`, `trace_export`, `calls` | trace d'instructions de l'exécution qui précède l'arrêt (décodée avant d'être rendue) : listing, recherche, export CSV, flot d'appels |
+| `trace_list`, `trace_find`, `trace_export`, `calls` | trace d'instructions de l'exécution qui précède l'arrêt (décodée avant d'être rendue) : listing (`start` : une page d'une capture enregistrée relue), recherche, export CSV, flot d'appels |
+| `trace_recording` | trace sur disque : capture enregistrée ou relue (fichier, source, taille, durée, événements, points de reprise) |
 | `etm_filter`, `coverage` | filtre de la trace ETM (`ranges`, `start`, `stop`) ; couverture, `export` (.html, .info, .json), `reset` |
 | `timing`, `call_tree`, `irq_stats`, `distribution` | durées par fonction, arbre d'appels, statistiques des exceptions ; histogramme et centiles des durées d'une fonction, d'une exception ou d'une tâche, appels les plus longs avec leur index (`trace_list`) |
 | `var_trace`, `snoop`, `var_samples` | variable tracée par le DWT, ou échantillonnée par le canal mémoire ; ses valeurs |

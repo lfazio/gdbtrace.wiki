@@ -28,6 +28,8 @@
 - [Console et scripts](Console-et-scripts)
 - [Scripting Python](Scripting)
 - [Serveur MCP](Serveur-MCP)
+- [VS Code et DAP](VS-Code-et-DAP)
+- [Intégration continue](Intégration-continue)
 
 **Référence**
 - [Options](Référence-des-options)
