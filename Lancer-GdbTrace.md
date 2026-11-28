@@ -97,7 +97,8 @@ page par page. Le reste de l'image passe par le serveur. La vérification prend 
 Verify de l'algorithme (ou Read d'un `.stldr`), sinon une relecture ; un `.stldr` sans Read
 (ceux de la STM32N6) est relu après son Init, qui remet la mémoire externe en mode mappé. Le résumé dit ce qu'a écrit
 chaque algorithme. Chaque appel pose r0-r3, r9 (base statique d'un FLM), sp, lr sur une
-instruction de retour gardée par un breakpoint matériel, puis laisse tourner la cible jusqu'au
+instruction de retour gardée par un breakpoint matériel (logiciel quand le FPB ne l'atteint pas :
+révision 1 des Cortex-M3/M4 et BPU des M0/M0+, sous 0x20000000 seulement), puis laisse tourner la cible jusqu'au
 retour. Les appels se font interruptions masquées, sans événement : ni chrono, ni compteurs, ni
 trace simulée. Un algorithme bloqué est interrompu après son délai, une faute dans l'algorithme
 est dite.
@@ -135,7 +136,10 @@ par son CMSIS-Pack. GdbTrace en tire :
 Un pack est un `.pack` (zip), un `.pdsc`, ou son dossier. Les packs installés sont cherchés dans
 `CMSIS_PACK_ROOT`, `~/.cache/arm/packs` (cmsis-toolbox), `~/.arm/Packs` et
 `~/.local/share/cmsis-pack-manager` (pyOCD), dernière version de chaque pack. GdbTrace ne
-télécharge rien : `cpackget add Keil::STM32F4xx_DFP` (cmsis-toolbox) installe un pack. Le nom de
+télécharge rien : `cpackget add Keil::STM32F4xx_DFP` (cmsis-toolbox) installe un pack ; à la
+main, le `.pack` (un zip, sur keil.arm.com) s'extrait dans
+`~/.cache/arm/packs/Keil/STM32F4xx_DFP/<version>/`. Le pack de ST pour la F4
+(`STMicroelectronics.stm32f4xx_dfp`) n'a pas d'algorithme de flash : celui de Keil, si. Le nom de
 la puce se donne sans casse, ou par un préfixe unique (`STM32F446RE` pour `STM32F446RETx`). Dans
 Configuration, le bouton **Choisir…** liste les puces du pack ou des packs installés.
 

@@ -66,7 +66,7 @@ Sur chaque carte, la session éprouve aussi les mesures et la puce (`extra`, `te
 - sur la N6, le monde sécurisé du M55 dans la vue Registres, si ST-LINK_gdbserver expose les
   registres bancaires ;
 - si l'outil est installé : la flash de la F446 programmée par le FLM du pack
-  Keil.STM32F4xx_DFP, la flash XSPI de la N6 par le chargeur externe de STM32CubeProgrammer
+  Keil.STM32F4xx_DFP (extrait dans `~/.cache/arm/packs/Keil/STM32F4xx_DFP/<version>/`), la flash XSPI de la N6 par le chargeur externe de STM32CubeProgrammer
   (`MX25UM51245G_STM32N6570-NUCLEO.stldr`) ; sinon, ces tests sont ignorés.
 
 - La carte est trouvée seule : sonde ST-LINK lue dans `/sys`, puis identité de la puce lue
