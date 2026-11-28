@@ -51,7 +51,7 @@ Une capture qui dépasse la mémoire (longue exécution, ETM par SWO saturé, ET
 
 `--trace-file FICHIER` relit l'enregistrement (son index dit la source ; `FICHIER.itm` s'il existe) : ITM vers les vues, ETM décodé au fil de la lecture, couverture et timing (vue Timing, `gdbtrace.timing()`) de toute la capture, à mémoire bornée. La relecture écrit `FICHIER.points` : un point de reprise du décodage (octet, rang de l'événement, état des décodeurs) tous les million d'événements. Trace.List se pagine alors depuis le fichier : `gdbtrace.trace_list(40, start=N)` décode la page depuis le dernier point qui la précède ; `gdbtrace.trace_recording()` dit où en est la relecture.
 
-Validé sur carte : ETMv4 et ITM en trames TPIU sur le SWO de la Nucleo-F746ZG, ETM de l'ETR et ITM du SWO de la Nucleo-N657X0-Q — flux complet, relu, la trace vue en direct (`tests/test_board_*.py`, `test_trace_recorded_on_disk`).
+Validé sur carte : ETMv4 et ITM en trames TPIU sur le SWO de la Nucleo-F746ZG, ETMv3 (start/stop) et ITM sur celui de la Nucleo-F446RE, ETM de l'ETR et ITM du SWO de la Nucleo-N657X0-Q — flux complet, relu, la trace vue en direct (`tests/test_board_*.py`, `test_trace_recorded_on_disk`).
 
 Le décodage reste en Python : un Mo de trace ETMv4 compressée (QEMU) fait une vingtaine de millions d'événements, et le timing au fil du décodage en coûte quelques microsecondes chacun.
 
