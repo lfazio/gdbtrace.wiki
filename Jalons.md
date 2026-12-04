@@ -61,7 +61,7 @@ Chaque jalon est d'abord validé sous QEMU. Il est ensuite passé sur chaque car
 | 23. TrustZone | — | ✅ monde sécurisé, registres bancaires (vue Registres) | — | — | — |
 | 26. Trace sur disque | ✅ ETMv4 et ITM en trames TPIU (SWO) | ✅ ETM de l'ETR, ITM du SWO dans `FICHIER.itm` | ✅ ETMv3 (start/stop) et ITM par SWO | — | — |
 | 28. Caches | ✅ 4 Ko + 4 Ko ; la sonde voit le D-cache | ✅ 32 Ko + 32 Ko, lignes lues (sale, propre) ; la sonde voit le D-cache | — | — | — |
-| 28. Option bytes | ✅ lecture | — (OTP du BSEC) | ✅ lecture | 🚧 | 🚧 |
+| 28. Option bytes | ✅ lecture, écriture | — (OTP du BSEC) | ✅ lecture, écriture | 🚧 | 🚧 |
 
 Les autres jalons ne dépendent pas d'une carte. Ils sont validés sous QEMU et sur l'hôte : programmes natifs (12), serveur MCP (16, 21), distribution des durées (24), retour arrière (25 ; comparé à QEMU pas à pas), DAP et JUnit (26), RISC-V (27 ; aucune carte RISC-V de test).
 
@@ -70,4 +70,3 @@ Ce qu'aucune carte de test n'a encore passé :
 - la vue Faute sur une vraie faute, le vector catch et le semihosting par OpenOCD (19) ;
 - le support RTOS d'OpenOCD (`--rtos`) et le port de trace parallèle ;
 - plusieurs cœurs et l'arrêt synchrone par CTI (23), la trace de deux cœurs par le funnel (28) : aucune carte de test n'a deux cœurs (STM32H7 à faire) ;
-- l'écriture des option bytes (28) : le test (`GDBTRACE_OB_WRITE=1`) n'a encore été lancé sur aucune carte.

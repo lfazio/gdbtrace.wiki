@@ -1,4 +1,4 @@
-Les Cortex-M7, M55 et M85 ont des caches L1 d'instructions et de données. GdbTrace les décrit (CACHE.view), les entretient à la demande et, surtout, garde cohérent ce que la sonde lit : sans cela, une variable en cache s'afficherait périmée. Le cœur est reconnu par CPUID : les registres de cache ne sont jamais lus ailleurs (sur un ARMv6-M, c'est une zone réservée).
+Les Cortex-M7, M55 et M85 ont des caches L1 d'instructions et de données. GdbTrace les décrit (CACHE.view), les entretient à la demande et garde cohérent ce que le débogueur écrit : une écriture ne doit pas être écrasée par une ligne sale, et du code modifié doit être relu. Le cœur est reconnu par CPUID : les registres de cache ne sont jamais lus ailleurs (sur un ARMv6-M, c'est une zone réservée).
 
 ## Géométrie et état
 
@@ -25,15 +25,12 @@ Avec un D-cache actif en écriture différée (write-back), une ligne sale n'est
 - **Écritures** : une écriture du débogueur (variable, mémoire, `set var` de gdb) arrive en mémoire et survit à la reprise.
 - **I-cache** : il n'est pas cohérent avec les écritures. Un breakpoint logiciel, ou du code chargé en RAM, demande qu'il soit invalidé.
 
-GdbTrace entretient les caches à chaque transition :
+Rien n'est donc nettoyé à l'arrêt : les vues lisent ce que voit le cœur. GdbTrace entretient les caches aux écritures et à la reprise :
 
-1. **À chaque arrêt visible**, le D-cache est nettoyé avant que les vues ne lisent (lignes sales écrites en mémoire). C'est une précaution pour une puce ou un serveur dont la sonde lirait la RAM seule ; sur les deux cartes, la lecture était déjà juste.
-2. **Avant une écriture du débogueur** par GdbTrace, les lignes visées sont nettoyées et invalidées.
-3. **À la reprise**, les lignes écrites par gdb lui-même (breakpoints logiciels, `load`, `set var`) sont invalidées, ainsi que l'I-cache : du code modifié est relu.
+1. **Avant une écriture du débogueur** par GdbTrace, les lignes visées sont nettoyées et invalidées.
+2. **À la reprise**, les lignes écrites par gdb lui-même (breakpoints logiciels, `load`, `set var`) sont nettoyées et invalidées (invalidées seulement si tout le D-cache vient d'être nettoyé), et l'I-cache est invalidé : du code modifié est relu.
 
-Les écritures de maintenance passent groupées par le port TCL d'OpenOCD. Sans lui (ST-LINK_gdbserver, autre serveur gdb), au-delà de 512 opérations, le nettoyage à l'arrêt est sauté, et c'est dit. Les 32 Ko du M55 de la N6 en demandent 1024 : il n'est pas nettoyé à l'arrêt, et la lecture reste juste.
-
-**`--no-dcache-clean`** (clé `cible.nettoyer-cache: false`, case de la boîte de configuration) : pas de nettoyage à l'arrêt, d'où des arrêts plus rapides.
+Une puce ou un serveur dont la sonde lirait la RAM seule demanderait un `cache_clean()` avant de lire : sur les deux cartes de test, ce n'est pas le cas. Nettoyer reste utile pour ce qui lit la RAM elle-même (DMA, autre maître du bus). Les écritures de maintenance passent groupées par le port TCL d'OpenOCD ; sans lui (ST-LINK_gdbserver), une par une par gdb (1024 pour tout le D-cache de 32 Ko du M55).
 
 **En marche**, les lectures en direct (Watch, Périphériques, SNOOPer, RTT) passent par le même port de la sonde. Leur cohérence avec le D-cache n'a été mesurée qu'à l'arrêt : les firmwares de test gardent en écriture immédiate ce qui se lit en marche.
 
@@ -64,6 +61,6 @@ for ln in gdbtrace.cache_lines("D", addr="cache_probe", data=True):   # M55
 
 ## Sur les cartes
 
-Les firmwares de test de la Nucleo-F746ZG et de la Nucleo-N657X0-Q activent les deux caches au démarrage (`examples/common/gdbtrace_cache.c`). Leurs données restent hors cache (DTCM sur la F746 ; RAM en écriture immédiate par la MPU sur la N6), sauf `cache_probe` : une ligne de 32 octets en écriture différée (SRAM1 sur la F746, AXISRAM1 sur la N6), réécrite à chaque tick. Le test sur carte (`boards.cache_passes`) s'arrête sans nettoyer et lit la ligne par la sonde (sur le M55, aussi son étiquette, sale, et ses données lues dans le cache). Il nettoie, puis relit : la sonde lit la valeur du cœur avant comme après le nettoyage.
+Les firmwares de test de la Nucleo-F746ZG et de la Nucleo-N657X0-Q activent les deux caches au démarrage (`examples/common/gdbtrace_cache.c`). Leurs données restent hors cache (DTCM sur la F746 ; RAM en écriture immédiate par la MPU sur la N6), sauf `cache_probe` : une ligne de 32 octets en écriture différée (SRAM1 sur la F746, AXISRAM1 sur la N6), réécrite à chaque tick. Le test sur carte (`boards.cache_passes`) s'arrête et lit la ligne par la sonde (sur le M55, aussi son étiquette, sale, et ses données lues dans le cache). Il nettoie, puis relit : la sonde lit la valeur du cœur avant comme après le nettoyage.
 
 Un cœur rapide produit plus de trace. Caches actifs, la démo FreeRTOS de la N6 fait écrire ~660 Ko/s à l'ETR, contre ~170 Ko/s sans eux. C'est plus que ce que le relais ST-LINK lit en marche (~570 Ko/s) : la lecture en continu a alors des trous, dits par l'état de la trace ([Trace ETM](Trace-ETM)).

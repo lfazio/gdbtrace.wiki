@@ -41,4 +41,4 @@ gdbtrace.option_bytes_set(confirm=True, launch=False, nWRP=0xFF)
 
 ## Sur les cartes
 
-Le test sur carte (`boards.option_bytes_passes`) lit et décode les option bytes de la F072, de la G070, de la F446 et de la F746, et vérifie le niveau 0. Avec `GDBTRACE_OB_WRITE=1`, il écrit en plus un champ inoffensif (l'octet libre `DATA0` du F0, sinon `nRST_STDBY` : les firmwares de test n'entrent jamais en Standby), vérifie la valeur rechargée, puis remet l'ancienne.
+Le test sur carte (`boards.option_bytes_passes`) lit et décode les option bytes de la F072, de la G070, de la F446 et de la F746, et vérifie le niveau 0. Avec `GDBTRACE_OB_WRITE=1`, il écrit en plus un champ inoffensif (l'octet libre `DATA0` du F0, sinon `nRST_STDBY` : les firmwares de test n'entrent jamais en Standby), vérifie la valeur rechargée, puis remet l'ancienne, même si l'écriture ou la relecture échoue. Passé sur la F446 et la F746 (`nRST_STDBY` : 1 → 0 → 1).

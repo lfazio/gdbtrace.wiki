@@ -25,7 +25,6 @@
 | `--rtos [TYPE]` | avec `--openocd` : tâches RTOS vues comme threads gdb |
 | `--gdb GDB`, `--gdb-port P` | exécutable gdb, port du serveur gdb (avec `--stlink` : port du relais) |
 | `--no-load` | ne pas flasher l'ELF à la connexion |
-| `--no-dcache-clean` | Cortex-M7, M55 : ne pas nettoyer le D-cache à chaque arrêt (plus rapide, mais la sonde peut lire des lignes sales périmées) ; [Caches](Caches) |
 | `--layout F` | fichier de layout des fenêtres |
 | `--config F.yaml` | configuration de session ([Lancer GdbTrace](Lancer-GdbTrace)) ; les autres options l'emportent sur elle |
 | `--core NOM[=SOURCE][,ELF]` | plusieurs cœurs ([TrustZone et multi-cœur](TrustZone-et-multi-cœur)) : sans SOURCE, le nom du cœur de la session ; `=N` : processus N du même serveur (QEMU `mps2-an521` : 2) ; `=HÔTE:PORT` : autre serveur gdb ; `,ELF` : ses symboles ; répétable |
@@ -128,7 +127,7 @@ trace:
 
 | Section | Clés | Équivalent en ligne de commande |
 | --- | --- | --- |
-| `cible` | `elf`, `svd`, `pack`, `device`, `cpu-hz`, `programmer` (`true`, ou le chemin d'une image HEX, S-record, binaire), `verifier`, `go`, `break-on-fault`, `add-symbols` (liste), `flash-loader` (liste), `flash-ram`, `coeurs` (liste de `NOM[=SOURCE][,ELF]`), `nettoyer-cache` (`false` : `--no-dcache-clean`) | l'ELF, `--svd`, `--pack`, `--device`, `--cpu-hz`, `--program`, `--no-verify` (si `false`), `--go`, `--break-on-fault`, `--add-symbols`, `--flash-loader`, `--flash-ram`, `--core` |
+| `cible` | `elf`, `svd`, `pack`, `device`, `cpu-hz`, `programmer` (`true`, ou le chemin d'une image HEX, S-record, binaire), `verifier`, `go`, `break-on-fault`, `add-symbols` (liste), `flash-loader` (liste), `flash-ram`, `coeurs` (liste de `NOM[=SOURCE][,ELF]`) | l'ELF, `--svd`, `--pack`, `--device`, `--cpu-hz`, `--program`, `--no-verify` (si `false`), `--go`, `--break-on-fault`, `--add-symbols`, `--flash-loader`, `--flash-ram`, `--core` |
 | `serveur` | `type` : `qemu`, `openocd`, `stlink`, `gdb`, `remote` | `--qemu`, `--openocd`, `--stlink`, `--native`, `--remote` |
 | `serveur`, QEMU | `machine`, `qemu-load` (liste) | `--machine`, `--qemu-load` |
 | `serveur`, OpenOCD | `openocd` (liste de `.cfg`), `rtos` | `--openocd CFG…`, `--rtos` |
