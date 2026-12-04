@@ -44,12 +44,18 @@ gdbtrace/
   core/security.py      TrustZone : monde du cœur, SAU, pile à travers les deux mondes
   core/cores.py         plusieurs cœurs : processus du même serveur, autre serveur gdb
   core/cti.py           arrêt synchrone des cœurs par les CTI
+  core/caches.py        caches L1 (M7, M55) : géométrie, maintenance, lignes du M55, cohérence de la sonde
+  core/optionbytes.py   option bytes des STM32 (F0, G0, F4, F7) : lecture décodée, écriture des champs sûrs
+  core/arch.py          architecture de l'ELF (ARM, RISC-V) ; CSR et causes de trap RISC-V
+  core/fault_riscv.py   fautes RISC-V (mcause, mepc, mtval) et arrêt sur faute
   core/flashalgo.py     chargeur de flash : FLM, .stldr exécutés sur la cible
   core/pack.py          CMSIS-Pack : puces, mémoires, SVD, algorithmes
   trace/mtb_capture.py  capture MTB (sonde, à chaque arrêt) et MTB simulée sous QEMU
   trace/etm/config.py   programmation ETM + TPIU (port parallèle ou SWO)
   trace/etm/cycles.py   modèle de cycles Cortex-M3/M4 (durées estimées)
   trace/timing.py       analyse temporelle : pile d'appels, durées, chronogramme
+  trace/replay.py       retour arrière : instantanés, rejeu de la trace par Unicorn, positions
+  trace/riscv_trace.py  trace simulée d'un cœur RISC-V (journal de QEMU, RV32C)
   core/scripting.py     API `gdbtrace` + console Python
   core/junit.py         rapport JUnit d'un script (--junit) : cas test_*, check()
   core/config.py        configurations de session (YAML) traduites en ligne de commande

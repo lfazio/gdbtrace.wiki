@@ -87,3 +87,6 @@ Sur chaque carte, la session éprouve aussi les mesures et la puce (`extra`, `te
 - `pytest --boards=auto` (défaut) ignore ces tests sans la carte ; `--boards=require` les fait
   échouer ; `--boards=skip` les désactive.
 - Le test remplace le firmware de la carte, et la laisse sans ETM ni stall.
+- Les option bytes ne sont que lus. `GDBTRACE_OB_WRITE=1` écrit en plus un champ inoffensif
+  (`DATA0` du F0, sinon `nRST_STDBY`), le vérifie après rechargement, puis remet l'ancienne
+  valeur ([Option bytes](Option-bytes)).

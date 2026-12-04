@@ -1,6 +1,6 @@
 Un agent peut déboguer à votre place, ou avec vous : `python -m gdbtrace.mcp` est un serveur
 MCP (Model Context Protocol) sur stdio. L'agent ouvre une session GdbTrace sans interface,
-comme le mode batch, et la pilote par 64 outils.
+comme le mode batch, et la pilote par 71 outils.
 
 ### Mise en route pas à pas
 
@@ -97,13 +97,17 @@ nouveau `connect` ferme la précédente.
 | `fault` | analyse de la faute en cours ; `catch` : arrêt sur faute |
 | `coresight`, `mpu`, `chip` | composants des tables ROM CoreSight (ETM présent ou non) ; régions de la MPU (`nonsecure` : la MPU non sécurisée d'un cœur TrustZone) ; puce du CMSIS-Pack et cœur lu sur la cible |
 | `security` | TrustZone : monde du cœur arrêté, registres bancaires, SAU, pile à travers les deux mondes ([TrustZone et multi-cœur](TrustZone-et-multi-cœur)) |
-| `core` | plusieurs cœurs (`--core` à `connect`) : sans `name`, la liste ; avec `name`, le cœur de toutes les commandes suivantes |
+| `core` | plusieurs cœurs (`--core` à `connect`) : sans `name`, la liste ; avec `name`, le cœur de toutes les commandes suivantes et de la trace affichée |
+| `caches`, `cache_maintenance` | caches L1 (M7, M55) : géométrie, actifs ; `lines` : lignes valides d'un M55, `addr` : la ligne d'une adresse et ses données ([Caches](Caches)) ; `operation` : `clean`, `clean_invalidate`, `invalidate_i`, `invalidate_d` (`confirm` requis : lignes sales perdues), tout le cache ou une plage |
+| `option_bytes`, `option_bytes_set` | option bytes d'un STM32 (F0, G0, F446, F74x/F75x) décodés ; écriture des champs sûrs (`fields`, `confirm`), jamais RDP ([Option bytes](Option-bytes)) |
+| `replay_state`, `replay_goto`, `replay_step` | retour arrière dans la trace ([Retour arrière](Retour-arrière)) : état à la position (`enable` : instantanés à chaque reprise), aller à un index de Trace.List, pas (`back`, `line`, `count`, `out`, `to_break`) |
 | `program`, `flash_info`, `flash_erase` | programmer un ELF (celui de la session par défaut ; par les chargeurs de flash posés) ; chargeurs de flash ; effacement de secteurs |
 | `gdb`, `python` | commande CLI de gdb ; code Python avec l'objet `gdbtrace` (tout ce que les autres outils ne couvrent pas, [Scripting Python](Scripting)) |
 
 Chaque outil porte un titre et ses annotations MCP : lecture seule (`status`, `evaluate`,
 `memory`, `disassemble`, la trace…), ou écriture dans la cible (`memory_write`,
-`memory_fill`, `memory_file`, `program`, `reset`, `gdb`, `python` : dits destructifs). Le
+`memory_fill`, `memory_file`, `program`, `flash_erase`, `reset`, `cache_maintenance`,
+`option_bytes_set`, `gdb`, `python` : dits destructifs). Le
 client peut s'en servir pour ses demandes de permission.
 
 **Cible en marche.** gdb ne lit rien pendant la marche ; `evaluate` relit alors par le canal

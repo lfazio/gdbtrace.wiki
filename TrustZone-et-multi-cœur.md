@@ -128,9 +128,37 @@ make -C examples/multicore-an521
   choisi ; Run › **Go (tous les cœurs)** et **Break (tous les cœurs)** les visent tous.
 - **Interface** : le sélecteur **Cœur** de la barre d'état (avec l'état de chaque cœur) choisit
   le cœur que montrent les vues (registres, pile, source, variables, mémoire).
-- **Trace** : la trace (ITM, ETM, MTB), le chrono et les compteurs restent ceux du cœur de la
-  session. Sous QEMU, l'ETM simulé ne garde que les instructions du cœur 0 (les lignes du
-  journal de QEMU portent le numéro du CPU).
+- **Trace** : chaque cœur a sa trace d'instructions (section suivante) ; l'ITM, la MTB, le
+  chrono, les compteurs, le retour arrière et la trace sur disque restent ceux du cœur de la
+  session.
+
+### Trace de plusieurs cœurs par le funnel
+
+Sur une puce à plusieurs cœurs, l'ETM de chaque cœur passe par le même funnel CoreSight puis le
+même TPIU : les flux sont mêlés dans les trames, chacun sous son **ID de trace**. GdbTrace en
+donne un par cœur : **2** pour le cœur de la session, puis **3, 4…** dans l'ordre des
+`--core`. Le déformateur sépare les flux et chaque ID va au décodeur de son cœur, dans son
+propre fil ; le dernier élément de chacun est validé à l'arrêt.
+
+- **Sur matériel** (ETM par le TPIU : SWO formaté, port parallèle) : l'ETM d'un cœur servi par
+  un autre serveur gdb est programmé par sa propre session, avec son ID, sans toucher au TPIU
+  (que programme le cœur de la session).
+- **Sous QEMU** (`--etm-sim`, cœurs d'un même serveur) : QEMU tourne en `-accel
+  tcg,…,thread=single`, pour que son journal ne mêle pas les instructions des CPU ; le chemin
+  de chaque CPU est encodé à part, puis les flux sont entrelacés en trames TPIU et séparés par
+  le même déformateur que sur une puce. OpenCSD, à deux sources sur ce tampon, retrouve les deux
+  chemins (`tests/test_funnel.py`). Un cœur d'un autre serveur (son propre QEMU) n'a pas de
+  trace simulée : c'est dit.
+- **Les vues et l'API** montrent la trace du cœur choisi (sélecteur Cœur, `gdbtrace.core()`,
+  outil MCP `core`) : Trace.List, flot d'appels, couverture, timing.
+
+```bash
+.venv/bin/python -m gdbtrace examples/multicore-an521/multicore.elf --machine mps2-an521 \
+    --core cpu0 --core cpu1=2 --etm-sim
+# cœur cpu1 : trace d'instructions, ID 3 (CPU 1 de QEMU)
+```
+
+Rien n'est encore validé sur une vraie puce à deux cœurs (STM32H7 à faire).
 
 ### Arrêt synchrone par les CTI
 
@@ -144,7 +172,7 @@ STM32H7, pas encore passé sur carte ; QEMU n'a pas de CTI (`cti_sync` le dit).
 
 ```python
 gdbtrace.cores()              # « * cpu1  arrêté  processus 2 du même serveur »
-gdbtrace.core("cpu0")         # le cœur des commandes suivantes ; rend sa pile
+gdbtrace.core("cpu0")         # le cœur des commandes suivantes et de la trace affichée
 gdbtrace.go_all(); gdbtrace.halt_all()
 gdbtrace.cti_sync()
 ```

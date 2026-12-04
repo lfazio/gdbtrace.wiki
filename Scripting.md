@@ -635,8 +635,10 @@ assert not gdbtrace.sau().readable             # le SAU ne se lit que depuis le 
 ```
 
 Avec `--core`, `cores()` liste les cœurs (nom, état, source) et `core(nom)` choisit celui des
-commandes suivantes ; `go_all()` et `halt_all()` visent tous les cœurs, `cti_sync()` programme
-l'arrêt synchrone par les CTI (matériel).
+commandes suivantes, et la trace d'instructions que montrent `trace_list`, `calls`, `cov`,
+`timing`… (chaque cœur a la sienne, par son ID de trace derrière le funnel) ; `go_all()` et
+`halt_all()` visent tous les cœurs, `cti_sync()` programme l'arrêt synchrone par les CTI
+(matériel).
 
 <!-- test: examples/multicore-an521/multicore.elf --machine mps2-an521 --core cpu0 --core cpu1=2 -->
 ```python
@@ -646,6 +648,40 @@ cores = gdbtrace.cores()                       # « * cpu1  arrêté  processus 
 assert [c.name for c in cores] == ["cpu0", "cpu1"]
 gdbtrace.core("cpu0")                          # registres, pile, pas : le cœur 0
 assert gdbtrace.eval("core0_count") != "0"
+```
+
+### Caches et option bytes
+
+`caches()` décrit les caches L1 d'un Cortex-M7, M55 ou M85 (cible arrêtée) : `CacheState`
+(`caches` : géométrie par cache `"I"` / `"D"` — taille, voies, sets, ligne, politiques —,
+`enabled`, `summary()`). `cache_clean(invalidate=False, addr=None, size=0)` nettoie le D-cache,
+tout entier ou les lignes d'une plage, et rend le nombre d'opérations ;
+`cache_invalidate("I")` invalide l'I-cache, `cache_invalidate("D", confirm=True)` le D-cache
+sans le nettoyer (les lignes sales sont perdues). `cache_lines("D", addr=None, data=False)` :
+les lignes valides d'un M55 (`CacheLine` : `set`, `way`, `dirty`, `address`, `data`). Détail :
+[Caches](Caches).
+
+`option_bytes()` lit les option bytes d'un STM32 F0, G0, F446, F74x/F75x : `OptionBytes`
+(`family`, `rdp_level`, `get(nom)`, `summary()`, `rows()`).
+`option_bytes_set(confirm=True, launch=True, **champs)` n'écrit que des champs sûrs, jamais
+RDP, et seulement au niveau 0 ; les valeurs sont chargées, relues et comparées. Détail :
+[Option bytes](Option-bytes).
+
+<!-- test -->
+```python
+st = gdbtrace.caches()                         # QEMU (Cortex-M3) : « ce cœur n'a pas de cache L1 »
+assert st.caches == {} and st.enabled == {"I": False, "D": False}
+ob = gdbtrace.option_bytes()                   # QEMU : DBGMCU_IDCODE lu à 0, pas une puce STM32
+assert ob.family is None
+```
+
+Sur une carte :
+
+```python
+gdbtrace.caches()                              # « Cortex-M7 : cache I 4 Ko (2 voies, lignes de 32 o) actif ; cache D 4 Ko… »
+gdbtrace.cache_clean(addr="cache_probe", size=32)
+ob = gdbtrace.option_bytes()                   # « STM32F7 (DEV_ID 0x449) : RDP 0xaa, niveau 0 : pas de protection en lecture »
+gdbtrace.option_bytes_set(confirm=True, BOR_LEV=1)   # seuil du BOR : chargé, relu, comparé
 ```
 
 ## 9. Périphériques et RTOS
@@ -844,6 +880,30 @@ gdbtrace.wait(10)
 gdbtrace.trace_list(12)
 gdbtrace.cov.list()                             # fib seulement
 gdbtrace.etm_filter()                           # retour à tout le code
+```
+
+### Retour arrière
+
+Avec une trace d'instructions et `--replay` (ou `replay.enable()`), `gdbtrace.replay` remonte
+l'exécution qui précède l'arrêt : registres et mémoire rejoués par Unicorn à chaque position
+(index de Trace.List ; 0 : l'état réel), la cible ne bouge pas. Détail :
+[Retour arrière](Retour-arrière).
+
+<!-- test: --etm-sim --replay -->
+```python
+r = gdbtrace.replay
+gdbtrace.break_("update_sensor")
+gdbtrace.go(); gdbtrace.wait(10)      # instantané pris à cette reprise…
+gdbtrace.go(); gdbtrace.wait(10)      # …et à celle-ci : sa trace se rejoue
+st = r.where()                        # état réel : l'arrêt sur update_sensor
+b = r.back(3)                         # trois instructions en arrière
+assert b["index"] == -3 and b["fonction"] == "update_sensor"
+r.back(line=True)                     # une ligne en arrière : dans main, avant l'appel
+r.step(line=True)                     # une ligne en avant : de nouveau dans update_sensor
+assert r.out()["fonction"] == "main"  # l'instruction qui a appelé la fonction courante
+print(r.var("counter"))               # variable globale à la position (None : inconnue)
+assert r.back_to_break()["pc"] == st["pc"]   # passage précédent sur le breakpoint
+r.end()                               # retour à l'état réel
 ```
 
 ## 11. Accès bas niveau
@@ -1123,7 +1183,9 @@ gdbtrace.cov.export("couverture.html")
 | `chip`, `chip_info()` | puce du CMSIS-Pack (`--pack`, `--device`) |
 | `coresight()`, `mpu(nonsecure=False)` | composants des tables ROM CoreSight ; régions de la MPU (TrustZone : la non sécurisée) |
 | `security()`, `sau()`, `stack()` | TrustZone : monde du cœur, registres bancaires ; SAU ; pile à travers les deux mondes |
-| `cores()`, `core(nom)`, `go_all()`, `halt_all()`, `cti_sync(enable=True)` | plusieurs cœurs (`--core`) : liste, choix, Go et Break de tous, arrêt synchrone par les CTI |
+| `cores()`, `core(nom)`, `go_all()`, `halt_all()`, `cti_sync(enable=True)` | plusieurs cœurs (`--core`) : liste, choix (commandes et trace affichée), Go et Break de tous, arrêt synchrone par les CTI |
+| `caches()`, `cache_clean(invalidate=False, addr=None, size=0)`, `cache_invalidate(kind="I", confirm=False, addr=None, size=0)`, `cache_lines(kind="D", addr=None, data=False)` | caches L1 (M7, M55, M85) : géométrie, maintenance, lignes du M55 |
+| `option_bytes()`, `option_bytes_set(confirm=False, launch=True, **champs)` | option bytes d'un STM32 : lecture, écriture des champs sûrs |
 
 ### Trace et mesures
 
@@ -1145,6 +1207,8 @@ gdbtrace.cov.export("couverture.html")
 | `cov.summary()`, `cov.list(top, file=None)`, `cov.files()` | couverture |
 | `cov.save(f)`, `cov.load(f, merge=True)`, `cov.export(f)`, `cov.reset()` | campagnes, rapports |
 | `mtb(n=20)`, `mtb_stats()`, `mtb_probe()` | MTB (Cortex-M0+) |
+| `replay.enable(on=True)`, `replay.where()`, `replay.goto(index)`, `replay.back(n=1, line=False)`, `replay.step(n=1, line=False)`, `replay.out()`, `replay.finish()`, `replay.back_to_break()`, `replay.forward_to_break()`, `replay.regs()`, `replay.read(adr, n)`, `replay.var(nom)`, `replay.end()` | retour arrière dans la trace (`--replay`) |
+| `step_back(n=1, line=True)`, `reverse_continue()` | Step.Back, Go arrière |
 | `cpu_hz` | fréquence du cœur (conversion cycles → µs) |
 
 ### Divers

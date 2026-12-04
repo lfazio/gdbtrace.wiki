@@ -34,7 +34,7 @@ Les durées sont **mesurées** avec `--etm-cycle-accurate`, et **estimées** par
 - ETMv3 (M3/M4) : chaque instruction porte ses cycles ; environ 8 fois plus de trace.
 - ETMv4 (M7, M55) : l'ETM compte les cycles par groupe de branchements ; le modèle répartit chaque mesure entre les instructions du groupe. Environ 3 fois plus de trace : par SWO, le stall s'impose ; par l'ETR, le tampon garde moins d'exécution.
 
-Le modèle ne connaît ni les attentes mémoire ni les caches : sur une STM32N6 sans cache, les durées mesurées sont environ 25 fois les estimées.
+Le modèle ne connaît ni les attentes mémoire ni les caches : sur une STM32N6 caches coupés, les durées mesurées étaient environ 25 fois les estimées (attentes de la RAM AXI).
 
 Le modèle suit le cœur détecté : Cortex-M3/M4 pour la trace ETM ; Cortex-M0 ou Cortex-M0+ (tables de cycles de leurs manuels de référence ARM) pour la MTB, réelle ou simulée (QEMU `microbit` : un Cortex-M0). La vue le nomme : « estimé (modèle Cortex-M0, MTB simulée) ».
 

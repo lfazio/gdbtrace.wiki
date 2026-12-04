@@ -4,8 +4,8 @@
 
 | Option | Effet |
 | --- | --- |
-| `--qemu` | cible QEMU (défaut pour un ELF ARM) |
-| `--machine M` | machine QEMU (`mps2-an385` par défaut ; `microbit`, `mps2-an500`, `mps2-an505` (TrustZone), `mps2-an521` (deux cœurs), `mps3-an547`…) |
+| `--qemu` | cible QEMU (défaut pour un ELF ARM ou RISC-V) |
+| `--machine M` | machine QEMU (`mps2-an385` par défaut pour un ELF ARM, `virt` pour un ELF RISC-V ([RISC-V](RISC-V)) ; `microbit`, `mps2-an500`, `mps2-an505` (TrustZone), `mps2-an521` (deux cœurs), `mps3-an547`…) |
 | `--qemu-load ELF` | QEMU : autre image chargée avec l'ELF (`-device loader`, rechargée à chaque reset) : image non sécurisée, bootloader… ; répétable |
 | `--openocd CFG…` | lancer OpenOCD avec ces fichiers `-f` |
 | `--stlink [SN]` | lancer ST-LINK_gdbserver sur la sonde de numéro de série SN (à donner si plusieurs sondes sont branchées) |
@@ -25,6 +25,7 @@
 | `--rtos [TYPE]` | avec `--openocd` : tâches RTOS vues comme threads gdb |
 | `--gdb GDB`, `--gdb-port P` | exécutable gdb, port du serveur gdb (avec `--stlink` : port du relais) |
 | `--no-load` | ne pas flasher l'ELF à la connexion |
+| `--no-dcache-clean` | Cortex-M7, M55 : ne pas nettoyer le D-cache à chaque arrêt (plus rapide, mais la sonde peut lire des lignes sales périmées) ; [Caches](Caches) |
 | `--layout F` | fichier de layout des fenêtres |
 | `--config F.yaml` | configuration de session ([Lancer GdbTrace](Lancer-GdbTrace)) ; les autres options l'emportent sur elle |
 | `--core NOM[=SOURCE][,ELF]` | plusieurs cœurs ([TrustZone et multi-cœur](TrustZone-et-multi-cœur)) : sans SOURCE, le nom du cœur de la session ; `=N` : processus N du même serveur (QEMU `mps2-an521` : 2) ; `=HÔTE:PORT` : autre serveur gdb ; `,ELF` : ses symboles ; répétable |
@@ -90,6 +91,7 @@
 | `--mtb-buffer ADRESSE:TAILLE` | tampon de la MTB en SRAM |
 | `--mtb-sim [TAILLE]` | QEMU : MTB simulée |
 | `--mtb-autohalt` | trace complète, au prix d'arrêts internes |
+| `--replay` | retour arrière : instantané (registres, `.data`, `.bss`, pile) à chaque reprise, puis registres et mémoire rejoués par Unicorn à toute position de la trace d'instructions ([Retour arrière](Retour-arrière)) ; Cortex-M |
 | `--mtb-probe` | lister les composants CoreSight de la cible |
 | `--coverage F` | écrire la couverture à la fin du `--batch`, ou du script dans l'interface (`.html`, `.info`, `.json`) ; répétable |
 | `--coverage-merge F.json` | ajouter une couverture enregistrée ; répétable |
@@ -126,7 +128,7 @@ trace:
 
 | Section | Clés | Équivalent en ligne de commande |
 | --- | --- | --- |
-| `cible` | `elf`, `svd`, `pack`, `device`, `cpu-hz`, `programmer` (`true`, ou le chemin d'une image HEX, S-record, binaire), `verifier`, `go`, `break-on-fault`, `add-symbols` (liste), `flash-loader` (liste), `flash-ram`, `coeurs` (liste de `NOM[=SOURCE][,ELF]`) | l'ELF, `--svd`, `--pack`, `--device`, `--cpu-hz`, `--program`, `--no-verify` (si `false`), `--go`, `--break-on-fault`, `--add-symbols`, `--flash-loader`, `--flash-ram`, `--core` |
+| `cible` | `elf`, `svd`, `pack`, `device`, `cpu-hz`, `programmer` (`true`, ou le chemin d'une image HEX, S-record, binaire), `verifier`, `go`, `break-on-fault`, `add-symbols` (liste), `flash-loader` (liste), `flash-ram`, `coeurs` (liste de `NOM[=SOURCE][,ELF]`), `nettoyer-cache` (`false` : `--no-dcache-clean`) | l'ELF, `--svd`, `--pack`, `--device`, `--cpu-hz`, `--program`, `--no-verify` (si `false`), `--go`, `--break-on-fault`, `--add-symbols`, `--flash-loader`, `--flash-ram`, `--core` |
 | `serveur` | `type` : `qemu`, `openocd`, `stlink`, `gdb`, `remote` | `--qemu`, `--openocd`, `--stlink`, `--native`, `--remote` |
 | `serveur`, QEMU | `machine`, `qemu-load` (liste) | `--machine`, `--qemu-load` |
 | `serveur`, OpenOCD | `openocd` (liste de `.cfg`), `rtos` | `--openocd CFG…`, `--rtos` |
@@ -137,7 +139,7 @@ trace:
 | `os` | `aucun`, `freertos`, `pthread` | `--os` |
 | `script` | chemin, ou section : `fichier`, `junit` | `--script`, `--junit` |
 | `couverture` | `fusionner`, `exporter` (listes) | `--coverage-merge`, `--coverage` |
-| `trace` | toute option de trace et du terminal : `swo-config`, `swo-hz`, `etm-config`, `etm-port`, `var-trace`, `etm-filter`, `etm-sim`, `mtb`, `semihosting`, `rtt`… | la même option |
+| `trace` | toute option de trace et du terminal : `swo-config`, `swo-hz`, `etm-config`, `etm-port`, `var-trace`, `etm-filter`, `etm-sim`, `mtb`, `replay`, `trace-record`, `semihosting`, `rtt`… | la même option |
 
 - Une option sans valeur s'écrit `true` ; une option répétable s'écrit en liste.
 - Un chemin relatif l'est au fichier YAML. Exceptions : un fichier `.cfg` qui n'est pas à côté du YAML est cherché par OpenOCD dans son dossier de scripts (`board/st_nucleo_f4.cfg`), et un SVD donné par son seul nom est cherché dans STM32CubeIDE (`GDBTRACE_SVD_DIR` pour un autre dossier) ; de même un chargeur de flash donné par son nom (ou `pack`) n'est pas un chemin.

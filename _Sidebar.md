@@ -11,12 +11,16 @@
 - [Données et périphériques](Données-et-périphériques)
 - [RTOS et threads](RTOS-et-threads)
 - [TrustZone et multi-cœur](TrustZone-et-multi-cœur)
+- [Caches](Caches)
+- [Option bytes](Option-bytes)
+- [RISC-V](RISC-V)
 
 **Trace et mesures**
 - [Vue d'ensemble, chrono, compteurs](Trace-et-mesures)
 - [SWO et ITM](Trace-SWO-et-ITM)
 - [ETM](Trace-ETM)
 - [MTB](Trace-MTB)
+- [Retour arrière](Retour-arrière)
 
 **Cartes**
 - [Nucleo-F746ZG](Nucleo-F746ZG)

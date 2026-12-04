@@ -8,7 +8,8 @@ La Nucleo-N657X0-Q porte un STM32N6 : un Cortex-M55 (ARMv8.1-M, Helium) sans fla
 - cœur à 64 MHz, l'horloge HSI où le laisse la ROM de démarrage ;
 - image entière en AXISRAM2, à l'adresse d'un FSBL (0x34180400) ;
 - à chaque tick, des boucles à faible coût (WLS, DLS, LE) et du Helium (`lob.c`), pour que la trace en contienne ;
-- un tampon de 256 Ko pour l'ETR, réservé en AXISRAM1 (`__etr_buffer__`).
+- un tampon de 256 Ko pour l'ETR, réservé en AXISRAM1 (`__etr_buffer__`) ;
+- caches I et D de 32 Ko actifs dès le démarrage : la RAM de l'image en écriture immédiate (région de la MPU), sauf `cache_probe`, une ligne en écriture différée en AXISRAM1 (0x34050000), réécrite à chaque tick ([Caches](Caches)).
 
 ```bash
 make -C examples/nucleo-n6
@@ -99,8 +100,12 @@ Helium appelées à chaque tick (`lob.c`).
   pointeur d'écriture et les trames nouvelles toutes les 50 ms, décodées au fil de l'eau ;
   la trace n'est plus bornée par le tampon. Validé sur la carte : 3 s d'exécution (deux fois
   le tampon), et pas un tick perdu (la boucle LE de `lob_count`, appelée à chaque tick, fait
-  un tour de plus à chaque appel : 2 993 appels, aucune suite rompue). La sonde lit ~550 Ko/s ;
-  si l'ETR rattrape la lecture, la zone est jetée et la trace a un trou. En cycle-accurate
+  un tour de plus à chaque appel : 2 993 appels, aucune suite rompue). La sonde lit ~570 Ko/s
+  (paquets de 4 Ko ; ST-LINK_gdbserver coupe la connexion au-delà de 8 Ko). Si l'ETR rattrape
+  la lecture, la zone est jetée, la trace a un trou, et l'état de la capture le compte. Caches
+  actifs, la démo fait écrire ~660 Ko/s à l'ETR, contre ~170 Ko/s sans eux : la lecture en
+  continu de toute la trace a des trous. Le test sur carte coupe alors les caches ; sinon,
+  filtrer la trace (`etm_filter`) ou la lire à l'arrêt. En cycle-accurate
   (~3 fois plus de trace) et avec `--etr-at-stop`, le tampon est lu à l'arrêt : l'ETM coupé,
   l'ETF et l'ETR vidés, puis tout le tampon ; un tampon plein ne garde que la fin de
   l'exécution. Deux pièges : le réplicateur doit filtrer la sortie TPIU, sinon
