@@ -10,7 +10,7 @@ Il couvre trois usages :
 
 | Cible | Serveur gdb | Option | Remarques |
 | --- | --- | --- | --- |
-| Cortex-M sans matériel | QEMU (`mps2-an385` par défaut, `microbit` pour un M0+, `mps2-an500` pour un M7) | aucune (défaut) | GdbTrace lance QEMU et y charge l'ELF ; ETM ou MTB simulés possibles |
+| Cortex-M sans matériel | QEMU (`mps2-an385` par défaut, `microbit` pour un M0, `mps2-an386` pour un M4F, `mps2-an500` pour un M7) | aucune (défaut) | GdbTrace lance QEMU et y charge l'ELF ; ETM ou MTB simulés possibles |
 | Carte avec sonde | OpenOCD, lancé par GdbTrace | `--openocd fichier.cfg` | flash, live, SWO, ETM réels |
 | Carte STM32 avec sonde ST-LINK | ST-LINK_gdbserver (STM32CubeIDE, STM32CubeCLT), lancé par GdbTrace | `--stlink [numéro de série]` | flash ou RAM (`--ram-boot`), live, SWO ; puces qu'OpenOCD ne connaît pas (STM32N6) |
 | Serveur déjà lancé | J-Link GDB Server, pyOCD, OpenOCD… | `--remote hôte:port` (+ `--tcl` pour OpenOCD) | GdbTrace s'y connecte |
@@ -33,6 +33,7 @@ L'extra `dev` installe pytest et capstone, nécessaire au décodage de la trace 
 | `openocd` | sondes ST-Link, CMSIS-DAP… ; canal mémoire en marche ; capture SWO |
 | STM32CubeIDE ou STM32CubeCLT | `--stlink` : ST-LINK_gdbserver et le STM32CubeProgrammer dont il a besoin, cherchés dans le PATH puis sous `/opt/st` et `~/st` |
 | `arm-none-eabi-gcc` | compiler les firmwares d'exemple (`examples/`) |
+| `device-tree-compiler`, `cmake`, `ninja-build` | compiler la démo Zephyr (`tools/fetch_zephyr.sh` installe aussi `west` dans le venv) |
 | `xvfb-run` | lancer les tests de l'interface sans écran |
 
 Pour un premier essai sans matériel :

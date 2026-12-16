@@ -25,7 +25,7 @@ La vue **Terminal** montre ce que le programme écrit, et une ligne lui envoie d
 
 ## Profil
 
-La vue **Profil** donne le pourcentage de temps CPU par fonction, par ligne (double-clic : la source) et par tâche FreeRTOS, sans instrumenter le code. « Auto » prend les échantillons de PC du SWO si une capture tourne, sinon la lecture du PC en marche (`DWT_PCSR` par OpenOCD, ou le PC de QEMU). L'onglet **Exceptions** (trace des exceptions de l'ITM) compte les entrées dans chaque exception et, avec l'horodatage ITM, donne le temps passé dedans (sans les exceptions plus prioritaires qui l'ont interrompue), la durée min et max, la période moyenne entre deux entrées, sa gigue et les préemptions ; en unités d'horodatage ITM.
+La vue **Profil** donne le pourcentage de temps CPU par fonction, par ligne (double-clic : la source) et par tâche du RTOS (FreeRTOS, RIOT, ThreadX, Zephyr), sans instrumenter le code. « Auto » prend les échantillons de PC du SWO si une capture tourne, sinon la lecture du PC en marche (`DWT_PCSR` par OpenOCD, ou le PC de QEMU). L'onglet **Exceptions** (trace des exceptions de l'ITM) compte les entrées dans chaque exception et, avec l'horodatage ITM, donne le temps passé dedans (sans les exceptions plus prioritaires qui l'ont interrompue), la durée min et max, la période moyenne entre deux entrées, sa gigue et les préemptions ; en unités d'horodatage ITM.
 
 Un profil qui marche ne prouve donc pas que le SWO est capturé : les vues ITM, Trace et Couverture disent si une capture tourne et ce qu'elle reçoit.
 
@@ -60,7 +60,7 @@ hexa pour les autres ports, filtre de ports et horodatage. La capture vient :
 
 **Profil (vue Profil, l'équivalent de PERF)** : profilage statistique sans instrumenter le
 code. On obtient le % du temps CPU par fonction, par ligne (double-clic : la source s'ouvre) et
-par tâche FreeRTOS. Sources des échantillons :
+par tâche du RTOS. Sources des échantillons :
 
 | Source | Comment | Cible |
 |---|---|---|

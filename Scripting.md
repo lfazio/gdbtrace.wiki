@@ -121,7 +121,7 @@ if cfg["os"] == "freertos":
 | `--cpu-hz N` | fréquence du cœur (durées en µs, configuration du SWO) |
 | `--etm-sim`, `--mtb-sim N` | trace d'instructions simulée sous QEMU (section 10) |
 | `--coverage F` | écrit la couverture à la fin (`.html`, `.info`, `.json`) |
-| `--os freertos` | OS de la cible (vues de l'interface ; lu par `gdbtrace.config` dans une configuration) |
+| `--os freertos` | OS de la cible : `freertos`, `riot`, `threadx`, `zephyr`, `pthread`, `aucun` (vues de l'interface ; lu par `gdbtrace.config` dans une configuration) |
 
 ### Paramètres d'un script
 
@@ -733,10 +733,12 @@ assert r["cycles"] > 0 and r["source"].startswith("SysTick")
 gdbtrace.chrono_reset()
 ```
 
-**FreeRTOS** : `tasks()` (TASK.List), `queues()` (objets du noyau), `task("nom")`
-(registres et pile d'appels d'une tâche) et `rtos()` (instantané complet). Un premier arrêt
-est nécessaire pour lire la disposition des structures du noyau ; ensuite ces appels
-marchent aussi cible en marche.
+**RTOS** (FreeRTOS, RIOT, ThreadX, Zephyr : [RTOS et threads](RTOS-et-threads)) :
+`tasks()` (TASK.List), `queues()` (objets du noyau), `task("nom")` (registres et pile
+d'appels d'une tâche) et `rtos()` (instantané complet). Un premier arrêt est nécessaire pour
+lire la disposition des structures du noyau ; ensuite ces appels marchent aussi cible en
+marche. `tasks()` signale les débordements de pile (`!! débordement de pile : …`), aussi dans
+`rtos().overflows` et le champ `stack_overflow` de chaque tâche.
 
 <!-- test: examples/freertos/freertos.elf -->
 ```python
@@ -748,6 +750,61 @@ for t in gdbtrace.tasks():                      # affiche aussi le tableau
     if t.stack_percent and t.stack_percent > 80:
         print(f"!! pile de {t.name} à {t.stack_percent:.0f} %")
 gdbtrace.queues()
+```
+
+Le même code vaut pour les autres RTOS, ici la démo ThreadX :
+
+<!-- test: examples/threadx/threadx.elf -->
+```python
+import time
+gdbtrace.go()
+time.sleep(0.5)
+gdbtrace.halt(); gdbtrace.wait()
+names = {t.name for t in gdbtrace.tasks()}
+assert {"producer", "consumer", "worker"} <= names
+gdbtrace.queues()                               # queue, mutex, sémaphore, drapeaux, pool
+```
+
+**Breakpoint limité à une tâche** : `break_(lieu, task="worker")` ne s'arrête que si cette
+tâche tourne (nom, ou adresse de son bloc de contrôle) ; la condition s'ajoute à
+`condition`. Dans une interruption, la tâche courante est celle qui a été interrompue.
+
+**Tâche suivie** : `follow_task("producer")` charge dans le cœur arrêté les registres que le
+RTOS a rangés sur la pile de la tâche (FPU comprise). `bt()`, `r()`, `reg()`, `eval()`, les
+locales et la vue Watch portent alors sur elle, d'un arrêt à l'autre ; la frame choisie est
+la première de son code, hors du noyau. Les registres réels sont remis avant toute reprise,
+et écrire un registre est refusé tant que le contexte d'une tâche est chargé.
+`follow_task(None)` revient au cœur ; `with in_task("consumer"):` suit une tâche le temps
+d'un bloc, puis rend le suivi d'avant.
+
+`go_task("producer")` lance la cible jusqu'à ce que la tâche reprenne, là où elle est
+suspendue (breakpoint masqué, conditionné par la tâche courante, retiré à la reprise
+suivante) ; `go_task("producer", frame=k)` jusqu'à son retour dans la frame k de sa pile (la
+tâche courante : k ≥ 1). Comme `go()`, il n'attend pas l'arrêt. Un pas (`step()`, `over()`,
+`out()`, `stepi()`) sur la tâche suivie, suspendue, la fait d'abord reprendre : une seule
+exécution, dont l'arrêt porte `what` (le pas) et `task`.
+
+<!-- test: examples/freertos/freertos.elf -->
+```python
+bp = gdbtrace.break_("worker_step")
+for _ in range(2):
+    gdbtrace.go(); gdbtrace.wait()               # arrêt dans worker : les autres sont suspendues
+gdbtrace.delete(bp.number)
+gdbtrace.follow_task("producer")                 # « Tâche suivie : « producer » — registres relus sur sa pile »
+gdbtrace.bt()                                    # sa pile, jusqu'à producer_task
+print("cmd.seq =", gdbtrace.eval("cmd.seq"))     # une locale de producer_task
+with gdbtrace.in_task("consumer"):               # une autre tâche, le temps d'un bloc
+    print("consumer :", gdbtrace.eval("cmd"))
+gdbtrace.follow_task(None)                       # contexte du cœur : registres réels
+gdbtrace.go_task("producer"); gdbtrace.wait()    # jusqu'à la reprise de producer
+assert gdbtrace.rtos().current.name == "producer"
+gdbtrace.follow_task("consumer", quiet=True)     # suspendue dans xQueueReceive
+rec = gdbtrace.over()                            # elle reprend, puis sa ligne finie
+assert rec["task"] == "consumer" and gdbtrace.rtos().current.name == "consumer"
+gdbtrace.follow_task(None, quiet=True)
+gdbtrace.break_("vTaskDelay", task="worker")     # producer l'appelle aussi : pas d'arrêt pour elle
+gdbtrace.go(); gdbtrace.wait()
+assert gdbtrace.rtos().current.name == "worker"
 ```
 
 ### Threads d'un programme natif
@@ -1139,7 +1196,7 @@ gdbtrace.cov.export("couverture.html")
 
 | Appel | Rôle |
 |---|---|
-| `break_(loc, hw=False, temporary=False, condition=None, count=None, log=None, action=None, stop=False)` | pose un breakpoint → `Breakpoint` |
+| `break_(loc, hw=False, temporary=False, condition=None, count=None, log=None, action=None, stop=False, task=None)` | pose un breakpoint → `Breakpoint` ; `task` : seulement quand cette tâche du RTOS tourne |
 | `break_options(n, condition=…, count=…, log=…, action=…, stop=…)` | change les options d'un breakpoint ou d'un watchpoint |
 | `break_log(n=20)` | derniers messages des actions |
 | `watch(expr, access="write")` | watchpoint (`"write"`, `"read"`, `"rw"`) → numéro |
@@ -1168,7 +1225,9 @@ gdbtrace.cov.export("couverture.html")
 | `mem(adr, n)`, `live_read(adr, n)` | mémoire, aussi cible en marche |
 | `live` | canal live, ou `None` |
 | `load_svd(f)`, `periph(nom, force=False)`, `device` | périphériques (SVD) |
-| `rtos()`, `tasks()`, `queues()`, `task(nom)` | FreeRTOS |
+| `rtos()`, `tasks()`, `queues()`, `task(nom)` | RTOS (FreeRTOS, RIOT, ThreadX, Zephyr) : instantané, tâches (débordements signalés), objets du noyau, contexte d'une tâche |
+| `follow_task(tâche=None, quiet=False)`, `in_task(tâche)` | tâche suivie : registres, pile, locales et expressions d'une tâche suspendue (None : le cœur) ; le temps d'un bloc `with` |
+| `go_task(tâche=None, frame=0)` | Go jusqu'à la reprise d'une tâche (None : la suivie), ou son retour dans la frame `frame` |
 | `task_times(top=20, unit="us")`, `task_timeline(n=30)` | temps par tâche (ITM, ou journal en RAM) |
 | `threads()`, `thread(nom ou n°)`, `session.send_input(texte)` | threads d'un programme natif, thread courant, entrée du programme |
 | `thread_stop(nom ou n°)`, `thread_resume(nom ou n°)` | non-stop : un thread seul s'arrête ou repart |

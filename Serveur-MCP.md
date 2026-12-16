@@ -73,21 +73,21 @@ nouveau `connect` ferme la précédente.
 | Outil | Effet |
 | --- | --- |
 | `connect`, `disconnect` (`leave_running`), `status` | ouvrir, fermer la session ; état, dernier arrêt, état de la trace |
-| `check` | bilan de l'environnement (gdb, QEMU, compilateur, OpenOCD, ST-LINK_gdbserver, modules, démos), sans session |
-| `go` | Go, `until` : jusqu'à un emplacement ; attend l'arrêt `wait` s (5 par défaut, 0 : sans attendre), sinon la cible reste en marche |
+| `check` | bilan de l'environnement (gdb, QEMU, compilateurs, `dtc`, OpenOCD, ST-LINK_gdbserver, modules, démos sous QEMU et sur carte avec la commande qui les construit), sans session |
+| `go` | Go, `until` : jusqu'à un emplacement ; `task` : jusqu'à ce que cette tâche du RTOS reprenne, là où elle est suspendue, ou à son retour dans la frame `frame` de sa pile ; attend l'arrêt `wait` s (5 par défaut, 0 : sans attendre), sinon la cible reste en marche |
 | `go_till` | Go.Till : en temps réel jusqu'à ce que `condition` devienne vraie (watchpoint matériel) |
 | `halt`, `reset` | Break ; reset arrêté au vecteur de reset (programme de l'hôte : relancé) |
 | `step` | `kind` : `line`, `over`, `out`, `instruction` ; `count` pas |
 | `step_until` | pas à pas jusqu'à `condition` (Step.Till, registres compris) ou jusqu'au changement de `change` (Step.Change) ; `asm`, `max_steps` |
-| `break` | breakpoint : `condition`, `count` (arrêt au Nᵉ passage), `log` (message à chaque passage, la cible repart), `hardware`, `temporary` |
+| `break` | breakpoint : `condition`, `count` (arrêt au Nᵉ passage), `log` (message à chaque passage, la cible repart), `hardware`, `temporary`, `task` (seulement quand cette tâche du RTOS tourne) |
 | `watch`, `enable`, `delete`, `breakpoints` | watchpoint (`write`, `read`, `rw`), activer ou désactiver (`on`), supprimer, liste avec les passages et les derniers messages |
-| `evaluate`, `set`, `type` | expression C (`format` : `hex`, `dec`, `bin`…), affectation, type (champs, taille, adresse) |
-| `registers`, `backtrace`, `disassemble` | registres, pile avec les locales ; désassemblage d'une fonction, d'une adresse (`count`) ou d'une plage `début..fin`, PC marqué |
+| `evaluate`, `set`, `type` | expression C (`format` : `hex`, `dec`, `bin`…), `task` : dans le contexte d'une tâche du RTOS (ses locales) ; affectation, type (champs, taille, adresse) |
+| `registers`, `backtrace`, `disassemble` | registres, pile avec les locales (`task` : ceux d'une tâche du RTOS suspendue, relus sur sa pile ; locales de la première frame de son code) ; désassemblage d'une fonction, d'une adresse (`count`) ou d'une plage `début..fin`, PC marqué |
 | `memory`, `memory_write` | dump (`address` : nombre ou expression, 4096 octets au plus) ; écriture d'octets (`data`) ou d'un entier (`value`, `size`) |
 | `memory_fill`, `memory_find`, `memory_file` | Data.Set, Data.Find (motif entier, octets ou texte), et `save` / `load` / `compare` avec un fichier (.bin, .hex, .srec, ELF) |
 | `symbols`, `add_symbols` | fonctions et variables de l'ELF ; symboles d'un autre ELF (`offset`) |
 | `peripheral` | registres décodés d'un périphérique d'après le SVD (`svd` : le charger) ; sans `name` : la liste |
-| `threads` (`select`), `rtos`, `task`, `queues`, `task_times` | threads d'un programme de l'hôte ; tâches FreeRTOS, contexte d'une tâche, queues et mutex, temps par tâche |
+| `threads` (`select`), `rtos`, `task`, `queues`, `task_times` | threads d'un programme de l'hôte (ou tâches exposées par OpenOCD `--rtos`) ; tâches du RTOS (FreeRTOS, RIOT, ThreadX, Zephyr ; débordements de pile signalés), contexte d'une tâche, objets du noyau, temps par tâche |
 | `trace_list`, `trace_find`, `trace_export`, `calls` | trace d'instructions de l'exécution qui précède l'arrêt (décodée avant d'être rendue) : listing (`start` : une page d'une capture enregistrée relue), recherche, export CSV, flot d'appels |
 | `trace_recording` | trace sur disque : capture enregistrée ou relue (fichier, source, taille, durée, événements, points de reprise) |
 | `etm_filter`, `coverage` | filtre de la trace ETM (`ranges`, `start`, `stop`) ; couverture, `export` (.html, .info, .json), `reset` |
@@ -163,7 +163,7 @@ L'agent commence par l'outil `connect`, avec les options de la ligne de commande
 | `evaluate`, `set`, `type`, `registers`, `backtrace`, `disassemble` | données ; `evaluate` relit en marche une globale déjà évaluée |
 | `memory`, `memory_write`, `memory_fill`, `memory_find`, `memory_file` | mémoire : dump, écriture, remplissage, recherche, fichiers |
 | `symbols`, `add_symbols`, `peripheral` | symboles, autres ELF, périphériques d'après le SVD |
-| `threads`, `rtos`, `task`, `queues`, `task_times` | threads, tâches et objets FreeRTOS, temps par tâche |
+| `threads`, `rtos`, `task`, `queues`, `task_times` | threads, tâches et objets du RTOS, temps par tâche |
 | `trace_list`, `trace_find`, `trace_export`, `calls`, `etm_filter`, `coverage`, `timing`, `call_tree`, `irq_stats` | trace et analyses |
 | `var_trace`, `snoop`, `var_samples`, `chrono`, `counters`, `profile`, `itm`, `terminal`, `fault` | mesures, variables dans le temps, sorties du programme, fautes |
 | `program`, `gdb` (commande CLI brute), `python` (code avec l'objet `gdbtrace`) | le reste |

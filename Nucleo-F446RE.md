@@ -54,3 +54,17 @@ Sur cette carte, le décodage de GdbTrace est identique à celui d'OpenCSD, et l
 3. relève et vérifie toutes les vues (`tests/artifacts/board-f446.json`).
 
 En plus, les tours de boucle de chaque appel de `worker_step` doivent suivre le firmware, et un filtre par plage, en mode batch, doit donner la même trace qu'OpenCSD. Comme sur la F746, le chrono (`DWT_CYCCNT`), les compteurs du DWT et le RTT lu en marche sont éprouvés, l'ETMv3 et l'ITM occupant la broche, ainsi que les tables ROM et la MPU. Avec le pack Keil.STM32F4xx_DFP installé, le dernier secteur de 128 Ko de la flash (0x08060000, hors du firmware) est programmé par son FLM (64 Ko en 16 s), vérifié par sa fonction Verify, puis effacé. La carte est trouvée seule : sonde ST-LINK dans `/sys`, puis identité de la puce (DEV_ID 0x421) lue par OpenOCD. `GDBTRACE_F446_SERIAL` impose la sonde.
+
+## Démos RIOT, ThreadX et Zephyr
+
+La carte sert aussi aux démos RTOS ([RTOS et threads](RTOS-et-threads)), chacune avec une tâche `fpu` qui vérifie le contexte FPU relu. Chaque configuration programme la démo et lance OpenOCD avec `rtos: auto` :
+
+```bash
+tools/fetch_riot.sh && make -C examples/riot BOARD=nucleo-f446re
+.venv/bin/python -m gdbtrace --config configs/nucleo-f446re-riot.yaml
+make -C examples/threadx && .venv/bin/python -m gdbtrace --config configs/nucleo-f446re-threadx.yaml
+tools/fetch_zephyr.sh --stm32 && make -C examples/zephyr nucleo
+.venv/bin/python -m gdbtrace --config configs/nucleo-f446re-zephyr.yaml
+```
+
+Test : `tests/test_board_rtos.py -k riot-f446` (`threadx-f446`, `zephyr-f446`), prêt, pas encore passé ([Tests](Tests)). À la fin, la carte reçoit de nouveau le firmware de `examples/nucleo-f446`.

@@ -3,7 +3,7 @@ Cible arrêtée, toutes les données passent par gdb. Cible en marche, GdbTrace 
 ## Watch et Pile
 
 - **Watch** : saisir une expression C puis **Ajouter**. Les structures et tableaux se déplient. Une expression ajoutée cible en marche est évaluée à l'arrêt suivant ; une locale hors de portée est réévaluée à chaque arrêt.
-- **Pile** : la pile d'appels et les variables locales de la frame choisie.
+- **Pile** : la pile d'appels et les variables locales de la frame choisie. Une tâche du RTOS suivie (vue RTOS) y montre sa pile et ses locales ; un en-tête le rappelle, comme dans la vue Registres ([RTOS et threads](RTOS-et-threads)).
 - **Format d'affichage** : clic droit sur une variable (Watch ou locale) › Naturel, Décimal, Hexadécimal, Octal, Binaire ou ASCII.
   - Le format d'une structure ou d'un tableau vaut pour tous ses membres ; un membre peut avoir le sien.
   - Le format reste appliqué cible en marche et il est gardé dans le layout ; celui d'une locale est gardé par fonction.

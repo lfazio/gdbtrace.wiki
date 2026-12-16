@@ -47,8 +47,8 @@ GdbTrace a un adaptateur de débogage (Debug Adapter Protocol, DAP) : `python -m
 | Breakpoints de ligne : condition, nombre de passages, message | condition gdb ; arrêt au Nᵉ passage ; message `{expr}` journalisé sans arrêt (breakpoint à message) |
 | Breakpoints de fonction, d'instruction (vue Désassemblage) | `-break-insert fonction`, `*adresse` |
 | Case « Fautes Cortex-M » (breakpoints d'exception) | arrêt sur faute : vector catch, sinon breakpoints sur les gestionnaires |
-| Threads | threads de gdb (pthreads, cœurs d'un même serveur), autres cœurs (`--core`), tâches FreeRTOS (pile relue par leur contexte) |
-| Pile, Variables | frames de gdb ; locales (structures et tableaux dépliables), registres de la frame, périphériques du SVD (registres décodés, champs) |
+| Threads | threads de gdb (pthreads, cœurs d'un même serveur), autres cœurs (`--core`), tâches du RTOS : FreeRTOS, RIOT, ThreadX, Zephyr (pile relue par leur contexte) |
+| Pile, Variables | frames de gdb ; locales (structures et tableaux dépliables), registres de la frame, périphériques du SVD (registres décodés, champs) ; pour une frame de tâche, ses locales et ses registres, lus dans son contexte |
 | Console de débogage | expression C dans la frame ; `>code` : Python avec l'objet `gdbtrace` (`>gdbtrace.coverage()`, `>gdbtrace.task_times()`) ; `-exec cmd` : commande de gdb |
 | Continuer, Pas, Pause | Go, Step.Over, Step, Go.Return ; pas d'instruction (granularité instruction) ; Break |
 | Mémoire, Désassemblage | lecture, écriture ; désassemblage avec source et ligne |
@@ -57,7 +57,8 @@ GdbTrace a un adaptateur de débogage (Debug Adapter Protocol, DAP) : `python -m
 - La sortie du programme (programme de l'hôte), les messages des breakpoints à message et le journal de GdbTrace (programmation, trace) arrivent dans la console de débogage.
 - Un breakpoint ajouté cible en marche est posé par un arrêt et une reprise invisibles (gdb, en all-stop, ne pose rien cible en marche) ; si la cible s'est arrêtée d'elle-même entre-temps (breakpoint, faute), cet arrêt est rapporté.
 - Les pas tournent dans un fil à part : Pause reste disponible pendant un pas long.
-- Une tâche FreeRTOS qui ne tourne pas se lit (pile, frames) mais n'avance pas : choisir le thread du cœur pour les pas.
+- Une tâche du RTOS qui ne tourne pas se lit comme un thread : pile, locales et registres de chaque frame, expressions de la console évaluées dans la frame choisie. Son contexte est chargé dans le cœur le temps de la lecture, puis les registres réels sont remis ([RTOS et threads](RTOS-et-threads)).
+- Un pas sur le fil d'une tâche suspendue la fait reprendre : Go jusqu'à sa reprise (Pas à pas principal, Pas à pas détaillé : dans sa première frame hors du noyau, puis la ligne finie ; Pas à pas sortant : jusqu'au retour dans l'appelante de la frame du haut ; granularité instruction : sa prochaine instruction), puis arrêt dans la tâche, devenue courante. Continuer reprend toute la cible.
 
 ## Autres clients DAP
 

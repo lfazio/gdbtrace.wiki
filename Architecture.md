@@ -16,8 +16,13 @@ gdbtrace/
   trace/datatrace.py    trace de données du DWT (Var.TRACE) : comparateurs, échantillons typés
   trace/tasktrace.py    temps par tâche par l'ITM : tranches, brut, net, chronologie
   core/svd.py           parseur CMSIS-SVD (derivedFrom, dim, clusters, champs, énumérations)
+  core/rtos/__init__.py registre des RTOS (détection, aiguillage) ; model.py : Task,
+                        KernelObject, RtosSnapshot, débordement de pile communs
   core/rtos/freertos.py awareness FreeRTOS : disposition via DWARF, parcours des listes,
                         piles, objets du noyau, contexte et pile d'appels des tâches
+  core/rtos/riot.py, threadx.py, zephyr.py   même contrat pour RIOT, ThreadX et Zephyr
+  core/rtos/focus.py    tâche suivie : contexte d'une tâche suspendue chargé dans le cœur arrêté,
+                        registres réels remis avant toute reprise ; go_task, pas d'une tâche
   trace/itm.py          décodeur ITM/DWT (instrumentation, PC, exceptions, data trace...)
   trace/tpiu.py         déformateur de trames TPIU
   trace/swo.py          sources SWO (TCP, fichier, capture enregistrée), session de trace, stats d'exceptions
@@ -66,7 +71,11 @@ gdbtrace/
 examples/
   firmware/             firmware de démo Cortex-M3 (SysTick 1 kHz, timer CMSDK)
   freertos/             firmware de démo FreeRTOS V11.3.3 (noyau MIT inclus) : 7 tâches,
-                        queue, mutex, sémaphore, timer logiciel
+                        queue, mutex, sémaphore, timer logiciel ; freertos-m4f.elf (mps2-an386, tâche fpu)
+  riot/                 démo RIOT (sources par tools/fetch_riot.sh) : micro:bit, Nucleo-F446RE, F072RB
+  threadx/              démo ThreadX (noyau v6.4.2 inclus) : mps2-an385, mps2-an386, Nucleo-F446RE
+  zephyr/               démo Zephyr (sources par tools/fetch_zephyr.sh) : mps2/an385, an386, Nucleo-F446RE
+  common/               code partagé des démos : RTT, tâche fpu (gdbtrace_fpu.c), cache_probe
   m0plus/               la démo compilée pour Cortex-M0+ (QEMU microbit), tampon MTB réservé ;
                         freertos.elf : la démo FreeRTOS de nucleo-g070 sur la même machine
   nucleo-g070/          firmware de test sur carte : la démo FreeRTOS, port ARM_CM0 (V11.3), 16 MHz

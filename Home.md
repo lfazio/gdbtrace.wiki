@@ -1,6 +1,6 @@
 GdbTrace est un débogueur pour microcontrôleurs Cortex-M (et RISC-V sous QEMU), avec trace, construit sur gdb (GDB/MI), avec une interface graphique tkinter. Il débogue aussi un programme de l'hôte (x86-64, AArch64…), et se pilote en Python ou par un agent (serveur MCP).
 
-- **Débogage** : run-control, breakpoints à condition, compteur ou action, Go.Till et Step.Till, variables, mémoire, registres, périphériques (SVD), fautes décodées, RTOS (FreeRTOS), threads.
+- **Débogage** : run-control, breakpoints à condition, compteur ou action, Go.Till et Step.Till, variables, mémoire, registres, périphériques (SVD), fautes décodées, RTOS (FreeRTOS, RIOT, ThreadX, Zephyr : une tâche suspendue suivie comme la courante, reprise d'une tâche, breakpoint par tâche), threads.
 - **Trace et mesures** : ITM/SWO, profil, trace de données du DWT, ETM (v3, v4, plusieurs cœurs par le funnel), MTB, timing par fonction et par chemin d'appel, couverture de code, retour arrière dans la trace, chrono et compteurs sans trace.
 - **Puces** : QEMU, OpenOCD, ST-LINK_gdbserver ou tout serveur gdb ; tables ROM CoreSight, MPU, caches L1, option bytes des STM32, CMSIS-Packs, algorithmes de flash (FLM, `.stldr`).
 

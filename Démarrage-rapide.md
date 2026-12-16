@@ -16,6 +16,11 @@ make -C examples/nucleo-f446 && .venv/bin/python -m gdbtrace --config configs/nu
 .venv/bin/python -m gdbtrace fw.elf --remote 127.0.0.1:3333 --tcl 127.0.0.1:6666  # OpenOCD lancé à part
 .venv/bin/python -m gdbtrace examples/firmware/demo.elf --svd examples/svd/mps2-an385.svd  # périphériques
 make -C examples/freertos && .venv/bin/python -m gdbtrace examples/freertos/freertos.elf  # FreeRTOS
+.venv/bin/python -m gdbtrace examples/freertos/freertos-m4f.elf --machine mps2-an386   # FreeRTOS, Cortex-M4F (FPU)
+make -C examples/threadx && .venv/bin/python -m gdbtrace examples/threadx/threadx.elf      # ThreadX
+tools/fetch_riot.sh && make -C examples/riot && .venv/bin/python -m gdbtrace examples/riot/riot.elf --machine microbit  # RIOT
+tools/fetch_zephyr.sh && make -C examples/zephyr && .venv/bin/python -m gdbtrace examples/zephyr/zephyr.elf  # Zephyr
+make -C examples/threadx && .venv/bin/python -m gdbtrace --config configs/nucleo-f446re-threadx.yaml  # ThreadX sur carte, --rtos
 .venv/bin/python -m gdbtrace fw.elf --openocd configs/nucleo-f429zi.cfg --rtos  # tâches = threads gdb
 .venv/bin/python -m gdbtrace fw.elf --openocd configs/nucleo-f429zi.cfg --swo-config --cpu-hz 180000000  # ITM/SWO
 .venv/bin/python -m gdbtrace fw.elf --swo 127.0.0.1:3443          # SWO servi par Orbuculum / J-Link

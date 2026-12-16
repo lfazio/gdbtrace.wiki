@@ -5,7 +5,7 @@
 | Option | Effet |
 | --- | --- |
 | `--qemu` | cible QEMU (défaut pour un ELF ARM ou RISC-V) |
-| `--machine M` | machine QEMU (`mps2-an385` par défaut pour un ELF ARM, `virt` pour un ELF RISC-V ([RISC-V](RISC-V)) ; `microbit`, `mps2-an500`, `mps2-an505` (TrustZone), `mps2-an521` (deux cœurs), `mps3-an547`…) |
+| `--machine M` | machine QEMU (`mps2-an385` par défaut pour un ELF ARM, `virt` pour un ELF RISC-V ([RISC-V](RISC-V)) ; `microbit` (Cortex-M0), `mps2-an386` (Cortex-M4F), `mps2-an500` (Cortex-M7), `mps2-an505` (TrustZone), `mps2-an521` (deux cœurs), `mps3-an547`…) |
 | `--qemu-load ELF` | QEMU : autre image chargée avec l'ELF (`-device loader`, rechargée à chaque reset) : image non sécurisée, bootloader… ; répétable |
 | `--openocd CFG…` | lancer OpenOCD avec ces fichiers `-f` |
 | `--stlink [SN]` | lancer ST-LINK_gdbserver sur la sonde de numéro de série SN (à donner si plusieurs sondes sont branchées) |
@@ -22,13 +22,13 @@
 | `--svd F` | description CMSIS-SVD des périphériques |
 | `--device NOM` | puce décrite par son CMSIS-Pack : SVD, mémoires, algorithmes de flash, cœur attendu |
 | `--pack F` | CMSIS-Pack de la puce (`.pack`, `.pdsc`, dossier) ; sans lui, les packs installés |
-| `--rtos [TYPE]` | avec `--openocd` : tâches RTOS vues comme threads gdb |
+| `--rtos [TYPE]` | avec `--openocd` : support RTOS d'OpenOCD (`-rtos TYPE`, `auto` par défaut), tâches vues comme threads gdb ; le contexte des tâches suivies reste lu par GdbTrace ([RTOS et threads](RTOS-et-threads)) |
 | `--gdb GDB`, `--gdb-port P` | exécutable gdb, port du serveur gdb (avec `--stlink` : port du relais) |
 | `--no-load` | ne pas flasher l'ELF à la connexion |
 | `--layout F` | fichier de layout des fenêtres |
 | `--config F.yaml` | configuration de session ([Lancer GdbTrace](Lancer-GdbTrace)) ; les autres options l'emportent sur elle |
 | `--core NOM[=SOURCE][,ELF]` | plusieurs cœurs ([TrustZone et multi-cœur](TrustZone-et-multi-cœur)) : sans SOURCE, le nom du cœur de la session ; `=N` : processus N du même serveur (QEMU `mps2-an521` : 2) ; `=HÔTE:PORT` : autre serveur gdb ; `,ELF` : ses symboles ; répétable |
-| `--os aucun\|freertos\|pthread` | OS de la cible : vues RTOS et Temps des tâches (FreeRTOS), Threads (Pthread), aucune des trois (aucun) ; sans `--os`, toutes les vues |
+| `--os aucun\|freertos\|riot\|threadx\|zephyr\|pthread` | OS de la cible : vues RTOS et Temps des tâches (FreeRTOS, RIOT, ThreadX, Zephyr), Threads (Pthread), aucune des trois (aucun) ; sans `--os`, toutes les vues |
 
 ## Programmation, scripts, batch
 
@@ -135,7 +135,7 @@ trace:
 | `serveur`, programme de l'hôte | `args`, `cwd`, `pid`, `non-stop` | `--native --args`, `--cwd`, `--pid` (sans `--native`), `--non-stop` |
 | `serveur`, déjà lancé | `remote`, `tcl` ; programme de l'hôte servi par gdbserver : `remote-exec`, `args`, `cwd`, `non-stop` | `--remote`, `--tcl`, `--remote-exec`, `--args`, `--cwd`, `--non-stop` |
 | `serveur`, commun | `gdb`, `gdb-port`, `no-load` | `--gdb`, `--gdb-port`, `--no-load` |
-| `os` | `aucun`, `freertos`, `pthread` | `--os` |
+| `os` | `aucun`, `freertos`, `riot`, `threadx`, `zephyr`, `pthread` | `--os` |
 | `script` | chemin, ou section : `fichier`, `junit` | `--script`, `--junit` |
 | `couverture` | `fusionner`, `exporter` (listes) | `--coverage-merge`, `--coverage` |
 | `trace` | toute option de trace et du terminal : `swo-config`, `swo-hz`, `etm-config`, `etm-port`, `var-trace`, `etm-filter`, `etm-sim`, `mtb`, `replay`, `trace-record`, `semihosting`, `rtt`… | la même option |

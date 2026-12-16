@@ -42,9 +42,12 @@ Un script peut ce que l'interface ne propose pas : une **action Python** sur un 
 | `gdbtrace.eval("offset", "hex")` | valeur d'une expression ; format : naturel, `dec`, `hex`, `oct`, `bin`, `ascii` |
 | `gdbtrace.mem(addr, n)`, `gdbtrace.live_read(addr, n)` | lecture mémoire, y compris cible en marche |
 | `gdbtrace.periph("TIMER0")` | PER.view : registres et champs décodés, retourne `{registre: valeur}` |
-| `gdbtrace.tasks()`, `gdbtrace.queues()` | TASK.List / objets du noyau FreeRTOS (aussi cible en marche) |
-| `gdbtrace.task_times()`, `gdbtrace.task_timeline(30)` | temps par tâche mesuré par l'ITM (changements de tâche tracés par le firmware) |
+| `gdbtrace.tasks()`, `gdbtrace.queues()` | TASK.List / objets du noyau du RTOS : FreeRTOS, RIOT, ThreadX, Zephyr (aussi cible en marche) |
+| `gdbtrace.task_times()`, `gdbtrace.task_timeline(30)` | temps par tâche (changements de tâche signalés par le firmware : ITM, ou journal en RAM) |
 | `gdbtrace.task("consumer")` | contexte et pile d'appels d'une tâche |
+| `gdbtrace.follow_task("producer")`, `gdbtrace.follow_task(None)` | TASK.Select : registres, pile, locales et expressions d'une tâche suspendue, d'un arrêt à l'autre ; retour au cœur |
+| `gdbtrace.go_task("producer")` | Go jusqu'à ce que la tâche reprenne |
+| `gdbtrace.break_("vTaskDelay", task="worker")` | breakpoint qui ne s'arrête que dans cette tâche |
 | `gdbtrace.profile(2.0, per_task=True)` | PERF : profil statistique pendant 2 s (relance puis arrête la cible si besoin) |
 | `gdbtrace.itm(0)` | texte reçu sur le port ITM 0 |
 | `gdbtrace.var_trace("ticks", "rw", pc=True)`, `gdbtrace.var_samples("ticks")` | trace de données du DWT : valeur à chaque accès, cible en marche |

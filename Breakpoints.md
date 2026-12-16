@@ -29,6 +29,10 @@ Dans le message, `{expression}` est remplacé par la valeur de l'expression C, e
 
 Un passage avec message est un arrêt interne : les vues ne se rafraîchissent pas et la bannière « Breakpoint N » de gdb est masquée. Chaque passage coûte un aller-retour avec la cible, de l'ordre de la milliseconde : sur une fonction appelée des milliers de fois par seconde, la cible ralentit d'autant. Un script peut aussi poser une action Python qui décide de l'arrêt ([Console et scripts Python](Console-et-scripts) et [Scripting Python](Scripting)).
 
+## Breakpoint limité à une tâche
+
+Avec un RTOS (FreeRTOS, RIOT, ThreadX, Zephyr), clic droit sur une tâche de la vue RTOS › **Breakpoint, cette tâche seulement…** : le breakpoint ne s'arrête que si cette tâche tourne. Sa condition compare le bloc de contrôle courant du RTOS à celui de la tâche ; elle s'ajoute à une condition déjà donnée et se voit dans la vue Breakpoints. Dans une interruption, la tâche courante est celle qui a été interrompue. Script : `gdbtrace.break_("vTaskDelay", task="worker")` ([RTOS et threads](RTOS-et-threads)).
+
 ## Go.Till
 
 **Run › Go.Till (jusqu'à une condition)…** lance la cible jusqu'à ce qu'une condition C devienne vraie, par exemple `counter >= 20`.

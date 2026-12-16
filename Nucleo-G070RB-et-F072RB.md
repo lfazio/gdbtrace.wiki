@@ -95,3 +95,15 @@ Chaque carte est trouvée seule : sonde ST-LINK dans `/sys`, puis identité de l
 ```bash
 xvfb-run -a .venv/bin/python -m pytest tests/test_board_m0.py -k f072 --boards=require
 ```
+
+## Démo RIOT sur la F072
+
+La démo RIOT tourne aussi sur la Nucleo-F072RB ([RTOS et threads](RTOS-et-threads)) : vue RTOS, temps des tâches par le journal en RAM, tâche suivie, OpenOCD avec `rtos: auto`.
+
+```bash
+tools/fetch_riot.sh && make -C examples/riot BOARD=nucleo-f072rb
+.venv/bin/python -m gdbtrace --config configs/nucleo-f072rb-riot.yaml
+xvfb-run -a .venv/bin/python -m pytest tests/test_board_rtos.py -k riot-f072 --boards=require
+```
+
+Le test est prêt, pas encore passé ; à la fin, la carte reçoit de nouveau le firmware de `examples/nucleo-f072`.

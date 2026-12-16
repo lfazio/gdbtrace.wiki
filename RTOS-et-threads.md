@@ -1,15 +1,87 @@
-La vue RTOS montre les tâches FreeRTOS sans rien ajouter au firmware. La vue Temps des tâches mesure le temps de chacune, à condition que le firmware écrive ses changements de tâche sur l'ITM. La vue Threads montre les threads d'un programme de l'hôte.
+La vue RTOS montre les tâches de FreeRTOS, RIOT, ThreadX et Zephyr sans rien ajouter au firmware. Une tâche suspendue s'y suit comme la tâche courante : registres, pile, locales, pas à pas. La vue Temps des tâches mesure le temps de chacune, à condition que le firmware signale ses changements de tâche. La vue Threads montre les threads d'un programme de l'hôte.
 
-## Vue RTOS (FreeRTOS)
+## Vue RTOS
 
-Elle s'active quand FreeRTOS est lié dans l'ELF. Elle lit les structures du noyau en mémoire, d'après leur disposition lue une fois dans le DWARF, et marche avec QEMU, OpenOCD ou un autre serveur.
+Elle s'active quand un RTOS est lié dans l'ELF ; `--os` (ou la clé `os` d'une configuration) le fixe. Elle lit les structures du noyau en mémoire, d'après leur disposition lue une fois dans le DWARF, et marche avec QEMU, OpenOCD ou un autre serveur.
 
-- **Tâches** : état, priorité (et priorité de base en cas d'héritage par mutex), pile utilisée sur sa taille, octets jamais utilisés (ligne rouge au-delà de 90 %), % CPU, objet attendu. La tâche courante est en gras et rappelée dans la barre d'état.
-- **Objets du noyau** : queues, mutex (avec leur détenteur), sémaphores, tâches en attente. Il faut `configQUEUE_REGISTRY_SIZE` > 0.
-- **Contexte d'une tâche** (double-clic, cible arrêtée) : ses registres, relus sur sa pile, et sa pile d'appels. Les registres du cœur sont toujours restaurés ensuite.
+| RTOS | `--os` | À mettre dans le firmware |
+| --- | --- | --- |
+| FreeRTOS | `freertos` | rien ; conseillé : `configUSE_TRACE_FACILITY 1`, `configRECORD_STACK_HIGH_ADDRESS 1`, `configCHECK_FOR_STACK_OVERFLOW 2`, `configQUEUE_REGISTRY_SIZE` > 0 (objets du noyau), `configGENERATE_RUN_TIME_STATS 1` (% CPU) |
+| RIOT | `riot` | `DEVELHELP` (noms, bornes et remplissage des piles) ; `core_mutex_priority_inheritance` pour le détenteur d'un mutex |
+| ThreadX | `threadx` | rien (piles remplies de 0xEF, sauf avec `TX_DISABLE_STACK_FILLING`) |
+| Zephyr | `zephyr` | `CONFIG_THREAD_MONITOR` (liste des threads ; sans lui, la vue le dit), `CONFIG_THREAD_NAME`, `CONFIG_THREAD_STACK_INFO`, `CONFIG_INIT_STACKS` |
+
+- **Tâches** : état, priorité (et priorité de base en cas d'héritage par mutex), pile utilisée sur sa taille, octets jamais utilisés (ligne rouge au-delà de 90 %), % CPU (FreeRTOS), objet attendu. La tâche courante est en gras et rappelée dans la barre d'état.
+- **Débordement de pile** : moins de 16 octets encore au motif de remplissage au fond de la pile, ou un SP hors de la pile. La ligne passe en rouge vif et la colonne Attend dit « DÉBORDEMENT DE PILE » avec la raison ; la barre d'état et la console le disent une fois par tâche.
+- **Objets du noyau** : queues, mutex (avec leur détenteur), sémaphores, tâches en attente ; selon le RTOS, files de messages (RIOT, Zephyr), drapeaux d'événements et pools (ThreadX).
+- **Double-clic** (cible arrêtée) : la tâche est suivie, voir ci-dessous.
+- **Clic droit** : Suivre cette tâche, Revenir au cœur, Contexte dans une fenêtre (registres et pile d'appels de la tâche, sans toucher aux autres vues), Go jusqu'à sa reprise, Breakpoint, cette tâche seulement….
 - **En marche** : la vue se rafraîchit par le canal mémoire. Une lecture faite pendant un changement de contexte est détectée et relancée.
 
-Configuration conseillée du noyau : `configUSE_TRACE_FACILITY 1`, `configRECORD_STACK_HIGH_ADDRESS 1`, `configCHECK_FOR_STACK_OVERFLOW 2`, `configQUEUE_REGISTRY_SIZE` > 0, `configGENERATE_RUN_TIME_STATS 1`. Ports gérés pour le contexte des tâches : ARM_CM3, ARM_CM4F et ARM_CM0. Depuis V11.3, le port ARM_CM0 range sur la pile EXC_RETURN, puis r4-r11 : GdbTrace reconnaît ce cadre (symbole `vRestoreContextOfFirstTask` sur un Cortex-M0/M0+).
+Contexte des tâches, éprouvé sous QEMU : FreeRTOS (Cortex-M0, M3, M4F), ThreadX et Zephyr (M3, M4F), RIOT (M0 ; contexte FPU sur une mémoire synthétique) ; FreeRTOS aussi sur les cartes de test (M0, M4F, M7, M55). Ports FreeRTOS : ARM_CM3, ARM_CM4F, ARM_CM7, ARM_CM55_NTZ et ARM_CM0 ; depuis V11.3, le port ARM_CM0 range sur la pile EXC_RETURN, puis r4-r11 : GdbTrace reconnaît ce cadre (symbole `vRestoreContextOfFirstTask` sur un Cortex-M0/M0+).
+
+## Suivre une tâche
+
+gdb ne connaît que le cœur. Pour montrer une tâche suspendue comme si elle tournait, GdbTrace écrit dans le cœur arrêté les registres que le RTOS a rangés sur sa pile. Les vues Registres, Pile, Source, Désassemblage et Watch, ainsi que la console, portent alors sur elle :
+
+- la pile d'appels est la sienne ; la frame choisie est la première de son code, hors du noyau ; les locales de chaque frame se lisent ;
+- registres flottants compris, pour une tâche qui s'est servie de la FPU : s16-s31 rangés par le RTOS, s0-s15 et FPSCR du cadre matériel étendu ;
+- l'en-tête des vues Registres et Pile, la barre d'état (« Suivie : worker ») et la ligne marquée dans la vue RTOS le rappellent ;
+- les registres sont en lecture seule : revenir au cœur pour en écrire un.
+
+Les registres réels du cœur sont gardés. Ils sont remis avant toute reprise (Go, pas, reset, programmation, appel de fonction sur la cible, déconnexion), puis pc et sp sont relus : un écart refuse la reprise. Le suivi tient d'un arrêt à l'autre. À chaque arrêt, la tâche suivie est relue : devenue courante, elle a ses registres réels ; disparue, le suivi est levé et la console le dit. **Revenir au cœur** (clic droit) rend le contexte du cœur.
+
+## Reprendre une tâche, pas à pas
+
+**Go jusqu'à sa reprise** (clic droit dans la vue RTOS) lance la cible jusqu'à ce que la tâche reprenne, là où elle est suspendue. Un breakpoint masqué y est posé, avec pour condition « la tâche courante est elle », et retiré à la reprise suivante. Un script va aussi jusqu'à son retour dans une frame appelante : `go_task("worker", frame=k)`.
+
+Un pas demandé sur la tâche suivie, suspendue, la fait d'abord reprendre. Pour l'extérieur, c'est une seule exécution, et la console dit jusqu'où :
+
+| Pas | Effet sur une tâche suivie suspendue |
+| --- | --- |
+| Step, Step Over | Go jusqu'à sa reprise dans la frame choisie (ou la première hors du noyau), puis la ligne finie par gdb |
+| Step Out (Go.Return) | jusqu'au retour dans l'appelante de la frame choisie |
+| Step instruction | sa prochaine instruction, là où elle reprend |
+
+Sur la tâche courante, les pas sont ceux de gdb. Un Step Over sur un appel bloquant (`vTaskDelay`, `xQueueReceive`, `ztimer_sleep`, `tx_thread_sleep`, `k_msleep`) reste dans la tâche, même si l'ordonnanceur passe par d'autres entre-temps : vérifié pour les quatre RTOS.
+
+Une fonction développée en ligne dans son appelante partage son pc ; par exemple, `vPortSetBASEPRI` l'est dans `vPortExitCritical` (port ARM_CM3). Son retour n'a donc pas d'adresse fixe. `go_task(frame=k)` est refusé quand la frame k-1 est développée en ligne dans la frame k ; Step Out va au pc commun, puis gdb finit la fonction.
+
+## Breakpoint limité à une tâche
+
+Clic droit sur une tâche › **Breakpoint, cette tâche seulement…** : le breakpoint ne s'arrête que si cette tâche tourne. La condition porte sur le bloc de contrôle courant du RTOS ; elle s'ajoute à celle du breakpoint, s'il en a une. Dans une interruption, la tâche courante est celle qui a été interrompue. Script : `gdbtrace.break_("vTaskDelay", task="worker")` ; outil MCP `break`, paramètre `task`.
+
+## OpenOCD et `--rtos`
+
+`--openocd … --rtos` (clé `serveur.rtos: auto`) active le support RTOS d'OpenOCD : chaque tâche devient aussi un thread de gdb (vue Threads, outil MCP `threads`). Zephyr doit alors exporter `_kernel_thread_info` (`CONFIG_DEBUG_THREAD_INFO`).
+
+GdbTrace garde pourtant sa propre lecture du contexte des tâches. OpenOCD 0.12 relit les registres d'une tâche suspendue d'après une disposition de pile figée, qui ne suit plus ces versions :
+
+| RTOS | Ce qu'OpenOCD 0.12 lit faux pour une tâche suspendue |
+| --- | --- |
+| RIOT 2026.10 | r4-r11, décalés d'un mot (RIOT range r4-r11 puis EXC_RETURN) ; avec un contexte FPU, tous les registres |
+| ThreadX v6 (port cortex_m) | tous les registres, pc compris : EXC_RETURN en bas de pile, absent de sa disposition |
+| Zephyr | avec la FPU partagée, le sp d'un thread sans contexte FPU (72 octets trop haut : un cadre étendu compté pour chaque thread) |
+
+Seul le thread de l'arrêt porte les registres du cœur sous OpenOCD `--rtos`. Le contexte d'une tâche suivie y est donc écrit, puis le thread choisi avant est remis, avec les registres réels. Le test sur carte (`tests/test_board_rtos.py`) compare les threads d'OpenOCD aux nôtres ; il est prêt, pas encore passé.
+
+## Démos
+
+Chaque démo a les mêmes tâches (`producer`, `consumer`, `worker`, `sleeper`, `hog`), qui échangent des messages et se partagent un mutex. Elle a aussi une faute à la demande et écrit le journal des tâches en RAM. Une tâche `fpu` s'y ajoute sur un Cortex-M4F : elle charge s16-s31 autour d'un appel bloquant, pour vérifier le contexte FPU relu.
+
+| Démo | Construire | Lancer (QEMU) |
+| --- | --- | --- |
+| FreeRTOS (M3 ; M4F) | `make -C examples/freertos` | `examples/freertos/freertos.elf` ; `freertos-m4f.elf --machine mps2-an386` |
+| RIOT (M0, micro:bit) | `tools/fetch_riot.sh` (RIOT 2026.10 dans `.cache/riot`), puis `make -C examples/riot` | `examples/riot/riot.elf --machine microbit` |
+| ThreadX (M3 ; M4F) | `make -C examples/threadx` (noyau v6.4.2 dans le dépôt) | `examples/threadx/threadx.elf` ; `threadx-m4f.elf --machine mps2-an386` |
+| Zephyr (M3 ; M4F) | `tools/fetch_zephyr.sh` (Zephyr v4.5.0 dans `.cache/zephyr` ; il faut `dtc`, `cmake`, `ninja`), puis `make -C examples/zephyr` | `examples/zephyr/zephyr.elf` ; `zephyr-m4f.elf --machine mps2-an386` |
+
+Sur carte, par OpenOCD avec `rtos: auto`, chaque démo a sa configuration, qui la programme :
+
+| Carte | RIOT | ThreadX | Zephyr |
+| --- | --- | --- | --- |
+| Nucleo-F446RE (M4F) | `make -C examples/riot BOARD=nucleo-f446re`, `configs/nucleo-f446re-riot.yaml` | `make -C examples/threadx`, `configs/nucleo-f446re-threadx.yaml` | `tools/fetch_zephyr.sh --stm32`, `make -C examples/zephyr nucleo`, `configs/nucleo-f446re-zephyr.yaml` |
+| Nucleo-F072RB (M0) | `make -C examples/riot BOARD=nucleo-f072rb`, `configs/nucleo-f072rb-riot.yaml` | — | — |
 
 ## Temps des tâches
 
@@ -32,6 +104,16 @@ La fonction donne chaque changement de deux façons ; GdbTrace prend l'une ou l'
 | **Journal en RAM** : l'anneau `gdbtrace_task_log` (256 entrées, 2 Ko), horodaté en cycles d'après SysTick et le compte des ticks | pas de capture SWO, et sur un Cortex-M0/M0+ (pas d'ITM) | un canal mémoire en marche (OpenOCD, QEMU) : la vue lit les nouvelles entrées pendant la marche, puis la fin à l'arrêt |
 
 Par le journal en RAM, le temps net est le temps brut : pas de trace des exceptions. Si l'anneau se remplit entre deux lectures (sonde lente, changements très fréquents), les plus vieilles entrées sont perdues, et la vue le dit.
+
+Les démos des autres RTOS écrivent le même journal depuis le crochet de leur noyau :
+
+| RTOS | Crochet | Horodatage |
+| --- | --- | --- |
+| RIOT | `sched_register_cb` (module `sched_cb`) | µs (ztimer) |
+| ThreadX | `_tx_execution_thread_enter` (`TX_ENABLE_EXECUTION_CHANGE_NOTIFY`) ; aussi le port ITM 31 | cycles (SysTick et ticks) |
+| Zephyr | `sys_trace_thread_switched_in_user` (`CONFIG_TRACING_USER`) | `k_cycle_get_32` |
+
+Le firmware déclare la fréquence de ses horodatages par la constante `gdbtrace_task_log_hz` ; sans elle, ce sont des cycles du cœur. La vue et `gdbtrace.task_times()` disent l'horloge prise.
 
 ## Vue Threads (programme de l'hôte)
 
@@ -91,34 +173,48 @@ tournent. Go et Break valent pour tous les threads ; clic droit dans la vue Thre
 ce thread / Relancer ce thread ; `gdbtrace.thread_stop("producer")`,
 `gdbtrace.thread_resume(…)`. Les breakpoints à action y sont des arrêts ordinaires.
 
-### Vue RTOS (FreeRTOS)
+### Vue RTOS, RTOS par RTOS
 
-La vue s'active quand FreeRTOS est lié dans l'ELF. Elle lit les structures du noyau
-directement en mémoire : il n'y a rien à ajouter au firmware, et elle fonctionne avec QEMU,
-OpenOCD ou J-Link. La disposition des structures (offsets de `TCB_t`, `List_t`, `Queue_t`) est
-lue une fois dans le DWARF via gdb, ce qui respecte la configuration réelle du noyau.
+La vue lit les structures du noyau directement en mémoire : rien à ajouter au firmware, et
+elle fonctionne avec QEMU, OpenOCD ou J-Link. Leur disposition (offsets des blocs de contrôle,
+des listes, des objets) est lue une fois dans le DWARF via gdb, ce qui respecte la
+configuration réelle du noyau. En marche, une lecture faite pendant un changement de contexte
+peut être incohérente ; elle est détectée (chaînage, compteurs, identifiants), relancée
+jusqu'à 4 fois, sinon ignorée.
 
-- **Tâches** : état (Running, Ready, Blocked, Suspended, Deleted), priorité (et priorité de
-  base en cas d'héritage par mutex), pile utilisée / taille, taux maximal d'utilisation et
-  octets jamais utilisés (même calcul que `uxTaskGetStackHighWaterMark` ; ligne rouge au-delà de
-  90 %), % CPU (`ulRunTimeCounter`), objet attendu (queue, sémaphore, mutex ou délai). La tâche
-  courante est en gras et rappelée dans la barre d'état.
-- **Objets noyau** (registre des queues, `configQUEUE_REGISTRY_SIZE` > 0) : queues, mutex
-  (détenteur), sémaphores, tâches en attente d'envoi ou de réception.
-- **Contexte d'une tâche** (double-clic, cible arrêtée) : registres relus sur la pile de la
-  tâche et pile d'appels. gdb ne connaît qu'un seul fil d'exécution : gdbtrace y charge
-  temporairement les registres de la tâche le temps de dérouler sa pile, puis **restaure
-  toujours** ceux du cœur. Avec `--openocd … --rtos`, OpenOCD expose les tâches comme threads
-  gdb et ce sont eux qui sont utilisés (chemin non testé sans sonde).
-- **En marche** : la vue est rafraîchie par le canal live. Une lecture faite pendant un
-  changement de contexte peut être incohérente ; elle est détectée (cycles, compteurs,
-  `pvOwner`), relancée jusqu'à 4 fois, sinon ignorée.
+- **FreeRTOS** : listes des tâches prêtes, en attente, suspendues et supprimées ; état,
+  priorité (et priorité de base en cas d'héritage par mutex), pile utilisée / taille, octets
+  jamais utilisés (même calcul que `uxTaskGetStackHighWaterMark`, remplissage 0xA5), % CPU
+  (`ulRunTimeCounter`), objet attendu (queue, sémaphore, mutex ou délai). Objets du noyau par
+  le registre des queues (`configQUEUE_REGISTRY_SIZE` > 0). La tâche courante qu'un SysTick a
+  interrompue entre deux listes reste montrée (`pxCurrentTCB`).
+- **RIOT** : `sched_threads[pid]` (pid vérifié dans chaque bloc), `sched_active_thread` ; quand
+  le cœur dort, aucun thread ne tourne (pas de thread idle sur Cortex-M). La pile va de
+  `stack_start` au `thread_t`, placé en haut ; avec `DEVELHELP`, chaque mot de la pile contient
+  d'abord sa propre adresse (le motif de `thread_measure_stack_free`). Objets : mutex globaux
+  (détenteur, threads en attente), file de messages de chaque thread.
+- **ThreadX** : listes circulaires des threads et des objets créés, identifiants contrôlés
+  (« THRD »…) ; `_tx_thread_current_ptr` est nul quand l'ordonnanceur attend. Objet attendu
+  par `tx_thread_suspend_control_block`. Objets : queues, sémaphores, mutex (détenteur),
+  drapeaux d'événements, pools d'octets et de blocs. La marque de pile au motif 0xEF descend
+  plus bas que `tx_thread_stack_highest_ptr`, qui n'est que le SP le plus bas vu avant un
+  changement de contexte.
+- **Zephyr** : `_kernel.threads` chaîné par `next_thread` (`CONFIG_THREAD_MONITOR`),
+  `_kernel.cpus[0].current` (le thread idle quand le cœur dort) ; états par les bits de
+  `base.thread_state`, objet attendu par `base.pended_on`. Objets définis statiquement
+  (`K_SEM_DEFINE`, `K_MUTEX_DEFINE`, `K_MSGQ_DEFINE`), nommés d'après leur symbole.
 
-Configuration conseillée du noyau : `configUSE_TRACE_FACILITY 1`,
-`configRECORD_STACK_HIGH_ADDRESS 1` (taille des piles), `configCHECK_FOR_STACK_OVERFLOW 2`
-(remplissage 0xA5), `configQUEUE_REGISTRY_SIZE` > 0, `configGENERATE_RUN_TIME_STATS 1`. Ports
-gérés pour le contexte des tâches : ARM_CM3 (testé), ARM_CM4F et ARM_CM0 (testé sous QEMU
-`microbit` ; depuis V11.3, EXC_RETURN puis r4-r11 sur la pile, cadre reconnu sur un M0/M0+).
+Contexte d'une tâche suspendue, sous le SP sauvé :
+
+| RTOS | Contenu, adresses croissantes |
+| --- | --- |
+| FreeRTOS | ARM_CM3 : r4-r11, puis le cadre matériel ; ARM_CM4F, ARM_CM7 : r4-r11, EXC_RETURN, s16-s31 avec la FPU, puis le cadre matériel ; ARM_CM0 depuis V11.3 : EXC_RETURN, r4-r11 |
+| RIOT | r4-r11, EXC_RETURN, s16-s31 avec la FPU, puis le cadre matériel ; ARMv6-M : r8-r11, r4-r7, EXC_RETURN |
+| ThreadX | EXC_RETURN, s16-s31 avec la FPU, r4-r11, puis le cadre matériel |
+| Zephyr | r4-r11 et psp dans `callee_saved` du `k_thread`, s16-s31 dans `arch.preempt_float` (`CONFIG_FPU_SHARING`), le cadre matériel à psp |
+
+La frame factice du bas de chaque pile (fonction de fin de tâche : `prvTaskExitError`,
+`sched_task_exit`, `_tx_thread_shell_entry`) est retirée.
 
 ### Temps des tâches (vue Temps des tâches, TASK.STATistic)
 

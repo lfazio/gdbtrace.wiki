@@ -42,6 +42,7 @@ Chaque zone est un jeu d'onglets ; le menu Vues ouvre n'importe quelle vue dans 
 Elle montre de gauche à droite :
 
 - l'état de la cible : ARRÊTÉ, RUNNING, TERMINÉ (programme natif fini) ou DÉCONNECTÉ ;
+- la tâche suivie (« Suivie : worker »), quand les vues montrent le contexte d'une tâche du RTOS ([RTOS et threads](RTOS-et-threads)) ;
 - le voyant LIVE, allumé quand des vues se rafraîchissent cible en marche ;
 - la tâche RTOS courante ;
 - le dernier message : raison de l'arrêt, bilan d'un Step.Change, faute en cours (« Faute : BusFault : … »), erreur.

@@ -30,6 +30,8 @@ Le développement avance par jalons ; ✅ : fait et validé, 🚧 : fait, à val
 | 26. Intégration : DAP et VS Code, JUnit, trace sur disque | Adaptateur DAP (`python -m gdbtrace.dap`, sur BatchSession) : breakpoints de ligne (condition, passages, message), de fonction, d'instruction, fautes ; threads (pthreads, cœurs, tâches FreeRTOS), pile, locales, registres, périphériques du SVD, console (C, Python, gdb), pas, pause, mémoire, désassemblage ; pas en arrière annoncé avec le retour arrière ; extension VS Code (`vscode/gdbtrace`), nvim-dap, Emacs ; rapport JUnit des `test_*` d'un script et de `gdbtrace.check` (`--junit`, `script.junit`) ; trace sur disque (`--trace-record` : flux brut et index horodaté ; relecture `--trace-file` : couverture et timing au fil du décodage, Trace.List paginée par points de reprise) | ✅ (sous QEMU et sur l'hôte ; enregistrement sur carte : SWO de la F746 et de la F446, ETR de la N6) |
 | 27. RISC-V | Cœur RV32 sous QEMU `virt` : architecture lue dans l'ELF, registres de l'ABI et CSR du mode machine décodés, fautes d'après `mcause` / `mepc` / `mtval` et arrêt sur faute, trace simulée (Trace.List, couverture, timing), chrono par `mtime`, FreeRTOS (port RISC-V, temps des tâches) ; options du Cortex-M refusées en le disant ([RISC-V](RISC-V)) | ✅ (QEMU) |
 | 28. Caches, option bytes, trace de plusieurs cœurs | Caches L1 des M7 et M55 : géométrie, maintenance, lignes du M55, cohérence de la sonde ([Caches](Caches)) ; option bytes des STM32 F0, G0, F446, F74x : lecture décodée, écriture des seuls champs sûrs ([Option bytes](Option-bytes)) ; trace d'instructions de chaque cœur par le même funnel, un ID par cœur ([TrustZone et multi-cœur](TrustZone-et-multi-cœur)) | 🚧 |
+| 29. RTOS RIOT, ThreadX et Zephyr | Interface RTOS commune (vues RTOS, Profil et Temps des tâches, API, MCP, DAP, `--os`) ; RIOT (micro:bit), ThreadX et Zephyr (`mps2-an385`) : tâches, états, piles et marques de pile, objets du noyau, contexte des tâches suspendues, temps des tâches par le journal en RAM ; breakpoint limité à une tâche ; débordement de pile signalé ([RTOS et threads](RTOS-et-threads)) | ✅ (QEMU) |
+| 30. Débogage dans une tâche suspendue | Tâche suivie : registres (FPU comprise), pile, locales, Watch et source d'une tâche suspendue, d'un arrêt à l'autre, registres réels remis avant toute reprise ; reprise d'une tâche (`go_task`) ; pas depuis une tâche suivie ; démos Cortex-M4F sous QEMU `mps2-an386` ; démos RIOT, ThreadX et Zephyr sur Nucleo-F446RE et F072RB, par OpenOCD `--rtos` (ses threads comparés aux nôtres) ; MCP (`task` de `backtrace`, `registers`, `evaluate`, `go`), DAP (locales et registres des frames de tâche, pas sur le fil d'une tâche) ([RTOS et threads](RTOS-et-threads)) | ✅ QEMU ; 🚧 sur carte |
 
 ## Validation sur carte
 
@@ -62,11 +64,14 @@ Chaque jalon est d'abord validé sous QEMU. Il est ensuite passé sur chaque car
 | 26. Trace sur disque | ✅ ETMv4 et ITM en trames TPIU (SWO) | ✅ ETM de l'ETR, ITM du SWO dans `FICHIER.itm` | ✅ ETMv3 (start/stop) et ITM par SWO | — | — |
 | 28. Caches | ✅ 4 Ko + 4 Ko ; la sonde voit le D-cache | ✅ 32 Ko + 32 Ko, lignes lues (sale, propre) ; la sonde voit le D-cache | — | — | — |
 | 28. Option bytes | ✅ lecture, écriture | — (OTP du BSEC) | ✅ lecture, écriture | 🚧 | 🚧 |
+| 29. RIOT, ThreadX, Zephyr | — | — | 🚧 RIOT, ThreadX, Zephyr | 🚧 RIOT | — |
+| 30. Tâche suivie, `--rtos` | — | — | 🚧 contexte FPU, `go_task`, breakpoint par tâche, threads d'OpenOCD comparés | 🚧 `go_task`, breakpoint par tâche, threads d'OpenOCD comparés | — |
 
-Les autres jalons ne dépendent pas d'une carte. Ils sont validés sous QEMU et sur l'hôte : programmes natifs (12), serveur MCP (16, 21), distribution des durées (24), retour arrière (25 ; comparé à QEMU pas à pas), DAP et JUnit (26), RISC-V (27 ; aucune carte RISC-V de test).
+Les démos RTOS sur carte (29, 30) ne visent que la F446 (M4F, FPU) et la F072 (M0) ; les autres cartes gardent leur démo FreeRTOS. Les autres jalons ne dépendent pas d'une carte. Ils sont validés sous QEMU et sur l'hôte : programmes natifs (12), serveur MCP (16, 21), distribution des durées (24), retour arrière (25 ; comparé à QEMU pas à pas), DAP et JUnit (26), RISC-V (27 ; aucune carte RISC-V de test).
 
 Ce qu'aucune carte de test n'a encore passé :
 - la MTB (9, 18) : le M0+ de la STM32G070 n'en a pas ;
 - la vue Faute sur une vraie faute, le vector catch et le semihosting par OpenOCD (19) ;
-- le support RTOS d'OpenOCD (`--rtos`) et le port de trace parallèle ;
+- les démos RIOT, ThreadX et Zephyr, la tâche suivie et le support RTOS d'OpenOCD (`--rtos`) (29, 30) : test prêt, `tests/test_board_rtos.py` ;
+- le port de trace parallèle ;
 - plusieurs cœurs et l'arrêt synchrone par CTI (23), la trace de deux cœurs par le funnel (28) : aucune carte de test n'a deux cœurs (STM32H7 à faire) ;

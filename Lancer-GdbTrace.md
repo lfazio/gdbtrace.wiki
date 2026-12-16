@@ -41,15 +41,15 @@ La boîte de dialogue a cinq onglets :
 
 - **Cible** : nom, chemin de l'ELF, SVD (un fichier, ou un nom seul cherché dans STM32CubeIDE), fréquence du cœur, programmer l'ELF à la connexion, vérifier, Go après la connexion.
 - **Serveur** : QEMU (machine), OpenOCD (fichiers `.cfg`, tâches RTOS d'OpenOCD), ST-LINK_gdbserver de STMicroelectronics (numéro de série, port d'accès, image en RAM), gdb pour un programme de l'hôte (arguments, répertoire), ou serveur déjà lancé (hôte:port, port TCL) ; l'exécutable gdb et le port.
-- **OS** : Aucun, FreeRTOS ou Pthread ; « Détecter dans l'ELF » le déduit des symboles.
+- **OS** : Aucun, FreeRTOS, RIOT, ThreadX, Zephyr ou Pthread ; « Détecter dans l'ELF » le déduit des symboles.
 - **Trace** : SWO/ITM, ETM (sortie, stall, cycle-accurate, tampon de l'ETR), variables tracées, filtre ETM, simulation QEMU, MTB.
 - **Script et couverture** : le script à exécuter après la connexion, les couvertures à fusionner au départ, les fichiers de couverture écrits à la fin du script.
 
 OK valide la configuration ; une erreur s'affiche en bas de la boîte, qui reste ouverte. Une configuration modifiée et pas enregistrée est proposée à l'enregistrement avant Ouvrir, Nouvelle, Fermer ou Quitter. Le titre de la fenêtre porte son nom, suivi de « * » si elle est modifiée.
 
-**Les vues suivent l'OS** : FreeRTOS ouvre les vues RTOS et Temps des tâches ; Pthread ouvre la vue Threads ; aucun OS n'ouvre aucune des trois. Sans configuration, toutes les vues du layout restent.
+**Les vues suivent l'OS** : un RTOS (FreeRTOS, RIOT, ThreadX, Zephyr) ouvre les vues RTOS et Temps des tâches ; Pthread ouvre la vue Threads ; aucun OS n'ouvre aucune des trois. Sans configuration, toutes les vues du layout restent.
 
-En ligne de commande, `--config FICHIER.yaml` lance la session de la configuration. Les autres options l'emportent sur elle : une valeur remplace la sienne, une liste (`--var-trace`, `--coverage`…) s'ajoute à la sienne, un serveur d'un autre type remplace le sien. Exemples dans `configs/` : `qemu-demo.yaml`, `qemu-freertos.yaml`, `native-pthreads.yaml`, et les sessions des cartes de test (pages des cartes). Le format est décrit dans la page [Référence des options](Référence-des-options).
+En ligne de commande, `--config FICHIER.yaml` lance la session de la configuration. Les autres options l'emportent sur elle : une valeur remplace la sienne, une liste (`--var-trace`, `--coverage`…) s'ajoute à la sienne, un serveur d'un autre type remplace le sien. Exemples dans `configs/` : `qemu-demo.yaml`, `qemu-freertos.yaml`, `native-pthreads.yaml`, les sessions des cartes de test (pages des cartes) et celles des démos RTOS sur carte (`nucleo-f446re-riot.yaml`, `-threadx`, `-zephyr`, `nucleo-f072rb-riot.yaml` : [RTOS et threads](RTOS-et-threads)). Le format est décrit dans la page [Référence des options](Référence-des-options).
 
 ```bash
 .venv/bin/python -m gdbtrace --config configs/qemu-freertos.yaml
@@ -180,7 +180,7 @@ cible:
 serveur:
   type: openocd                    # qemu | openocd | stlink | gdb (programme de l'hôte) | remote
   openocd: [nucleo-g070rb.cfg]
-os: freertos                       # aucun | freertos | pthread
+os: freertos                       # aucun | freertos | riot | threadx | zephyr | pthread
 script: ../examples/scripts/rtos.py
 couverture: {fusionner: [], exporter: [couverture.html]}
 trace: {swo-config: true, var-trace: [produced:write]}   # options de trace, sans les tirets
@@ -194,14 +194,16 @@ trace: {swo-config: true, var-trace: [produced:write]}   # options de trace, san
 - **Boîte de dialogue** à onglets : Cible, Serveur (champs propres à chaque serveur), OS
   (« Détecter dans l'ELF »), Trace (SWO/ITM, ETM, variables, filtre, simulation, MTB), Script
   et couverture. OK la valide comme la ligne de commande.
-- **Vues selon l'OS** : FreeRTOS → RTOS et Temps des tâches ; Pthread → Threads ; aucun →
+- **Vues selon l'OS** : FreeRTOS, RIOT, ThreadX, Zephyr → RTOS et Temps des tâches ; Pthread → Threads ; aucun →
   aucune des trois. Sans configuration, toutes les vues du layout.
 - **`--config FICHIER.yaml`** : la configuration donne la base, les options de la ligne de
   commande l'emportent (une valeur remplace, une liste s'ajoute, un serveur d'un autre type
   remplace celui de la configuration). Ex. `--config configs/nucleo-n657x0-q.yaml --stlink SN`.
 - **Exemples** (`configs/`) : `qemu-demo.yaml`, `qemu-freertos.yaml`, `native-pthreads.yaml`, et
   les sessions des cinq cartes de test (`nucleo-f746zg.yaml`, `nucleo-n657x0-q.yaml`,
-  `nucleo-g070rb.yaml`, `nucleo-f072rb.yaml`, `nucleo-f446re.yaml`).
+  `nucleo-g070rb.yaml`, `nucleo-f072rb.yaml`, `nucleo-f446re.yaml`), et celles des démos RTOS
+  sur carte, par OpenOCD avec `rtos: auto` (`nucleo-f446re-riot.yaml`, `nucleo-f446re-threadx.yaml`,
+  `nucleo-f446re-zephyr.yaml`, `nucleo-f072rb-riot.yaml`).
 - Dans un script, `gdbtrace.config` donne la configuration courante (lecture seule).
 
 ### Programmer la cible

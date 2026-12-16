@@ -7,7 +7,13 @@ Le client TCL OpenOCD est testé contre un faux serveur TCL, et contre un vrai O
 sonde (`noinit`) s'il est installé ; les tests sur carte (ci-dessous) s'en servent sur la F746,
 la F446 et la F072. Ce que chaque carte a validé, jalon par jalon :
 [Validation sur carte](Jalons#validation-sur-carte). Restent à valider sur sonde réelle : le
-support RTOS d'OpenOCD (`--rtos`), le port de trace parallèle et la MTB d'un M0+.
+support RTOS d'OpenOCD (`--rtos`, test prêt), le port de trace parallèle et la MTB d'un M0+.
+Les tests de RIOT et de Zephyr (`tests/test_riot.py`, `tests/test_zephyr.py`) sont ignorés tant
+que leurs sources ne sont pas dans `.cache/` (`tools/fetch_riot.sh`, `tools/fetch_zephyr.sh` ;
+Zephyr demande aussi `dtc`, `cmake` et `ninja`) ; ThreadX est dans le dépôt. La tâche suivie
+(`tests/test_task_focus.py`) est éprouvée sous QEMU sur FreeRTOS et ThreadX, et derrière un gdb
+simulé pour le chemin d'OpenOCD `--rtos` ; le contexte FPU, sur les démos `*-m4f.elf`
+(`mps2-an386`).
 Les tests ETM comparent notre décodeur à OpenCSD si `tools/build_opencsd.sh` a été lancé
 (sinon ce test est ignoré) ; la trace ETM nécessite `pip install capstone` (extra `etm`).
 `tests/test_dap.py` pilote l'adaptateur DAP par un client DAP en Python (sous-processus,
@@ -90,3 +96,22 @@ Sur chaque carte, la session éprouve aussi les mesures et la puce (`extra`, `te
 - Les option bytes ne sont que lus. `GDBTRACE_OB_WRITE=1` écrit en plus un champ inoffensif
   (`DATA0` du F0, sinon `nRST_STDBY`), le vérifie après rechargement, puis remet l'ancienne
   valeur ([Option bytes](Option-bytes)).
+
+`tests/test_board_rtos.py` passe les démos RTOS sur carte, une par paramètre :
+
+```bash
+tools/fetch_riot.sh; tools/fetch_zephyr.sh --stm32        # sources de RIOT, de Zephyr et de hal_stm32
+xvfb-run -a .venv/bin/python -m pytest tests/test_board_rtos.py --boards=require
+xvfb-run -a .venv/bin/python -m pytest tests/test_board_rtos.py -k riot-f446   # ou riot-f072, threadx-f446, zephyr-f446
+```
+
+RIOT, ThreadX et Zephyr sur la **Nucleo-F446RE** (tâche `fpu` en plus), RIOT sur la
+**Nucleo-F072RB**. Chaque démo est construite par le test (`make -C examples/riot BOARD=nucleo-f446re`…, Zephyr
+ignoré sans hal_stm32), puis flashée par sa session (`configs/<carte>-<rtos>.yaml` : OpenOCD avec `rtos: auto`, SVD, OS), qui
+tourne par le vrai GUI : vues RTOS et Temps des tâches (journal en RAM) relevées à l'arrêt, en
+marche et après (`tests/artifacts/board-<démo>.json`). Puis, cible arrêtée sur `worker_step` :
+tâches, états, marques de pile, aucun débordement ; tâche suivie ; contexte FPU (F446) ;
+`go_task` ; breakpoint limité à une tâche. Les threads qu'OpenOCD montre à gdb sont comparés aux
+nôtres : le test exige l'égalité de ce qu'OpenOCD 0.12 lit juste et relève le reste
+([RTOS et threads](RTOS-et-threads)). À la fin, la carte reçoit de nouveau son firmware de test
+habituel.
