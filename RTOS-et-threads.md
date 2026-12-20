@@ -63,7 +63,7 @@ GdbTrace garde pourtant sa propre lecture du contexte des tâches. OpenOCD 0.12 
 | ThreadX v6 (port cortex_m) | tous les registres, pc compris : EXC_RETURN en bas de pile, absent de sa disposition |
 | Zephyr | avec la FPU partagée, le sp d'un thread sans contexte FPU (72 octets trop haut : un cadre étendu compté pour chaque thread) |
 
-Seul le thread de l'arrêt porte les registres du cœur sous OpenOCD `--rtos`. Le contexte d'une tâche suivie y est donc écrit, puis le thread choisi avant est remis, avec les registres réels. Le test sur carte (`tests/test_board_rtos.py`) compare les threads d'OpenOCD aux nôtres ; il est prêt, pas encore passé.
+Seul le thread de l'arrêt porte les registres du cœur sous OpenOCD `--rtos`. Le contexte d'une tâche suivie y est donc écrit, puis le thread choisi avant est remis, avec les registres réels. Le test sur carte (`tests/test_board_rtos.py`) compare les threads d'OpenOCD aux nôtres ; il passe sur la Nucleo-F446RE pour les trois RTOS.
 
 ## Démos
 
@@ -85,7 +85,7 @@ Sur carte, par OpenOCD avec `rtos: auto`, chaque démo a sa configuration, qui l
 
 ## Temps des tâches
 
-La vue **Temps des tâches** mesure exactement le temps de chaque tâche, sans échantillonnage. Elle donne par tâche les activations, le temps brut, le temps net (sans les exceptions), la part du temps, la tranche maximale et la moyenne. Un chronogramme montre les dernières tranches, une rangée par tâche, avec la durée au survol.
+La vue **Temps des tâches** mesure exactement le temps de chaque tâche, sans échantillonnage. Elle donne par tâche les activations, le temps brut, le temps net (sans les exceptions), la part du temps, la tranche maximale et la moyenne. Un chronogramme montre les dernières tranches, une rangée par tâche, avec la durée au survol. Avec une trace d'instructions, un double-clic sur une tranche (ou sur une tâche du tableau : sa dernière tranche) la montre dans la vue Trace ([Trace par tâche](Trace-ETM#trace-par-tâche)).
 
 Côté firmware, trois lignes dans `FreeRTOSConfig.h` et la fonction `gdbtrace_task_switched_in` de `examples/freertos/main.c`, appelée à chaque changement de tâche avec le TCB entrant et le compte des ticks :
 
@@ -96,24 +96,24 @@ void gdbtrace_task_switched_in(void *tcb, uint32_t ticks);
                                     (uint32_t)(xTickCount + xPendedTicks))
 ```
 
-La fonction donne chaque changement de deux façons ; GdbTrace prend l'une ou l'autre, jamais les deux :
+La fonction donne chaque changement de deux façons. La mesure du temps vient de l'une ou de l'autre, jamais des deux ; le journal en RAM est lu dans tous les cas, pour la [trace par tâche](Trace-ETM#trace-par-tâche) :
 
 | Chemin | Quand | Ce qu'il faut |
 | --- | --- | --- |
 | **ITM** : le TCB sur le port 31, horodaté par l'ITM | une capture SWO tourne | `--swo-config`, ou Trace › ETM par SWO… ; inerte tant que le débogueur n'a pas activé l'ITM |
-| **Journal en RAM** : l'anneau `gdbtrace_task_log` (256 entrées, 2 Ko), horodaté en cycles d'après SysTick et le compte des ticks | pas de capture SWO, et sur un Cortex-M0/M0+ (pas d'ITM) | un canal mémoire en marche (OpenOCD, QEMU) : la vue lit les nouvelles entrées pendant la marche, puis la fin à l'arrêt |
+| **Journal en RAM** : l'anneau `gdbtrace_task_log` (256 entrées, 2 Ko), écrit par `gdbtrace_task_log_write` (`examples/common/gdbtrace_task_log.c`), horodaté en cycles d'après SysTick et le compte des ticks | pas de capture SWO, et sur un Cortex-M0/M0+ (pas d'ITM) | un canal mémoire en marche (OpenOCD, QEMU) : la vue lit les nouvelles entrées pendant la marche, puis la fin à l'arrêt |
 
 Par le journal en RAM, le temps net est le temps brut : pas de trace des exceptions. Si l'anneau se remplit entre deux lectures (sonde lente, changements très fréquents), les plus vieilles entrées sont perdues, et la vue le dit.
 
-Les démos des autres RTOS écrivent le même journal depuis le crochet de leur noyau :
+Les démos des autres RTOS écrivent le même journal, par le même `gdbtrace_task_log_write`, depuis le crochet de leur noyau :
 
 | RTOS | Crochet | Horodatage |
 | --- | --- | --- |
-| RIOT | `sched_register_cb` (module `sched_cb`) | µs (ztimer) |
-| ThreadX | `_tx_execution_thread_enter` (`TX_ENABLE_EXECUTION_CHANGE_NOTIFY`) ; aussi le port ITM 31 | cycles (SysTick et ticks) |
+| RIOT | `sched_register_cb` (module `sched_cb`) ; 0 quand plus aucun thread n'est prêt (`sched_arch_idle`) | µs (ztimer) |
+| ThreadX | `_tx_execution_thread_enter` (`TX_ENABLE_EXECUTION_CHANGE_NOTIFY`) ; aussi le port ITM 31 ; 0 par `_tx_execution_thread_exit` quand l'ordonnanceur n'a plus de thread à lancer | cycles (SysTick et ticks) |
 | Zephyr | `sys_trace_thread_switched_in_user` (`CONFIG_TRACING_USER`) | `k_cycle_get_32` |
 
-Le firmware déclare la fréquence de ses horodatages par la constante `gdbtrace_task_log_hz` ; sans elle, ce sont des cycles du cœur. La vue et `gdbtrace.task_times()` disent l'horloge prise.
+Le bloc 0 est le temps où le cœur attend sans tâche : la vue le nomme « (inactif) ». Le firmware déclare la fréquence de ses horodatages par la constante `gdbtrace_task_log_hz` ; sans elle, ce sont des cycles du cœur. La vue et `gdbtrace.task_times()` disent l'horloge prise.
 
 ## Vue Threads (programme de l'hôte)
 
@@ -241,7 +241,8 @@ void gdbtrace_task_switched_in(void *tcb, uint32_t ticks);
                                     (uint32_t)(xTickCount + xPendedTicks))
 ```
 
-Deux chemins, l'un ou l'autre, jamais les deux :
+Deux chemins ; la mesure vient de l'un ou de l'autre, jamais des deux (le journal est lu
+dans tous les cas, pour la trace par tâche) :
 - **ITM** : le TCB sur le port 31, avec l'horodatage ITM ; il faut une capture SWO ou de
   trace (`--swo-config`, Trace › ETM par SWO…) ; inerte tant que l'ITM n'est pas activé ;
 - **journal en RAM**, sans capture SWO et sur un Cortex-M0/M0+ (pas d'ITM) : l'anneau

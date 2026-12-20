@@ -73,6 +73,7 @@
 | `--stm32` | activer les broches de trace (DBGMCU_CR des STM32) |
 | `--etm-filter PLAGE` | ne tracer que cette fonction, ce fichier ou ces adresses ; répétable |
 | `--etm-start LIEU`, `--etm-stop LIEU` | démarrer, arrêter la trace sur un lieu |
+| `--task-hook FONCTION` | trace par tâche : fonction du firmware qui écrit une entrée du journal `gdbtrace_task_log` par changement de tâche (défaut : `gdbtrace_task_log_write`) ([Trace ETM](Trace-ETM#trace-par-tâche)) |
 
 ## Fautes et terminal
 
@@ -138,7 +139,7 @@ trace:
 | `os` | `aucun`, `freertos`, `riot`, `threadx`, `zephyr`, `pthread` | `--os` |
 | `script` | chemin, ou section : `fichier`, `junit` | `--script`, `--junit` |
 | `couverture` | `fusionner`, `exporter` (listes) | `--coverage-merge`, `--coverage` |
-| `trace` | toute option de trace et du terminal : `swo-config`, `swo-hz`, `etm-config`, `etm-port`, `var-trace`, `etm-filter`, `etm-sim`, `mtb`, `replay`, `trace-record`, `semihosting`, `rtt`… | la même option |
+| `trace` | toute option de trace et du terminal : `swo-config`, `swo-hz`, `etm-config`, `etm-port`, `var-trace`, `etm-filter`, `etm-sim`, `mtb`, `replay`, `trace-record`, `task-hook`, `semihosting`, `rtt`… | la même option |
 
 - Une option sans valeur s'écrit `true` ; une option répétable s'écrit en liste.
 - Un chemin relatif l'est au fichier YAML. Exceptions : un fichier `.cfg` qui n'est pas à côté du YAML est cherché par OpenOCD dans son dossier de scripts (`board/st_nucleo_f4.cfg`), et un SVD donné par son seul nom est cherché dans STM32CubeIDE (`GDBTRACE_SVD_DIR` pour un autre dossier) ; de même un chargeur de flash donné par son nom (ou `pack`) n'est pas un chemin.

@@ -15,6 +15,7 @@ gdbtrace/
   core/formats.py       formats d'affichage (décimal, hexa, octal, binaire, ASCII), comme gdb
   trace/datatrace.py    trace de données du DWT (Var.TRACE) : comparateurs, échantillons typés
   trace/tasktrace.py    temps par tâche par l'ITM : tranches, brut, net, chronologie
+  trace/tasksegments.py trace par tâche : appels de l'écrivain du journal alignés sur ses entrées
   core/svd.py           parseur CMSIS-SVD (derivedFrom, dim, clusters, champs, énumérations)
   core/rtos/__init__.py registre des RTOS (détection, aiguillage) ; model.py : Task,
                         KernelObject, RtosSnapshot, débordement de pile communs
@@ -66,7 +67,11 @@ gdbtrace/
   core/config.py        configurations de session (YAML) traduites en ligne de commande
   gui/                  fenêtre tkinter, vues détachables, pompe d'événements thread-safe ;
                         gui/config_dialog.py : boîte de dialogue d'une configuration
-  views/                Fichiers, Source, Désassemblage, Registres, Mémoire, Watch, Périphériques, RTOS,
+  gui/theme.py          thème ttkbootstrap (familles, clair et sombre), palette des vues, repli sans lui
+  gui/commands.py       registre des commandes et des raccourcis ; palette.py, shortcuts.py
+  gui/dialogs.py, filedialog.py   boîtes de dialogue et sélecteur de fichiers au thème
+  gui/highlight.py, hover.py      vue Source : coloration, valeur au survol
+  views/                Accueil, Fichiers, Source, Désassemblage, Registres, Mémoire, Watch, Périphériques, RTOS,
                         Threads, Pile, Breakpoints, Console, ITM, Profil, Trace, Timing, Couverture
 examples/
   firmware/             firmware de démo Cortex-M3 (SysTick 1 kHz, timer CMSDK)

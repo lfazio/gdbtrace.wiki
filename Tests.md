@@ -7,7 +7,7 @@ Le client TCL OpenOCD est testé contre un faux serveur TCL, et contre un vrai O
 sonde (`noinit`) s'il est installé ; les tests sur carte (ci-dessous) s'en servent sur la F746,
 la F446 et la F072. Ce que chaque carte a validé, jalon par jalon :
 [Validation sur carte](Jalons#validation-sur-carte). Restent à valider sur sonde réelle : le
-support RTOS d'OpenOCD (`--rtos`, test prêt), le port de trace parallèle et la MTB d'un M0+.
+port de trace parallèle et la MTB d'un M0+.
 Les tests de RIOT et de Zephyr (`tests/test_riot.py`, `tests/test_zephyr.py`) sont ignorés tant
 que leurs sources ne sont pas dans `.cache/` (`tools/fetch_riot.sh`, `tools/fetch_zephyr.sh` ;
 Zephyr demande aussi `dtc`, `cmake` et `ninja`) ; ThreadX est dans le dépôt. La tâche suivie

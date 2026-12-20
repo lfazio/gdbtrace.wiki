@@ -21,11 +21,11 @@ Elle équivaut à :
 ```bash
 .venv/bin/python -m gdbtrace examples/nucleo-f446/nucleo-f446.elf --program \
     --openocd configs/nucleo-f446re.cfg --svd STM32F446.svd --cpu-hz 16000000 \
-    --etm-config --etm-port swo --etm-stall --etm-start worker_step --etm-stop 0x08000388 \
+    --etm-config --etm-port swo --etm-stall --etm-start worker_step --etm-stop 0x08000460 \
     --var-trace produced:write
 ```
 
-- `0x08000388` est l'adresse du `bx lr` de `worker_step` dans ce firmware (Désassemblage, ou `arm-none-eabi-objdump -d`) ; le test sur carte vérifie qu'elle n'a pas changé.
+- `0x08000460` est l'adresse du `bx lr` de `worker_step` dans ce firmware, construit avec arm-none-eabi-gcc 15.3 (Désassemblage, ou `arm-none-eabi-objdump -d`). Un autre compilateur peut la déplacer : le test sur carte vérifie qu'elle est juste.
 - Plusieurs sondes branchées : `STLINK_SERIAL=<numéro de série>` choisit la bonne.
 - La connexion se fait sous reset ; `CONNECT_UNDER_RESET=0` et `--no-load` pour s'attacher sans reset.
 
@@ -67,4 +67,9 @@ tools/fetch_zephyr.sh --stm32 && make -C examples/zephyr nucleo
 .venv/bin/python -m gdbtrace --config configs/nucleo-f446re-zephyr.yaml
 ```
 
-Test : `tests/test_board_rtos.py -k riot-f446` (`threadx-f446`, `zephyr-f446`), prêt, pas encore passé ([Tests](Tests)). À la fin, la carte reçoit de nouveau le firmware de `examples/nucleo-f446`.
+Deux constats sur cette carte :
+
+- Zephyr coupe au démarrage le débogage en sommeil : la sonde ne lit alors plus rien quand le cœur dort. La démo garde `CONFIG_STM32_ENABLE_DEBUG_SLEEP_STOP=y` ; un firmware Zephyr sur STM32 en a besoin pour les vues en direct.
+- À 180 MHz (démo RIOT), une lecture de la **flash** par la sonde pendant que le cœur y exécute est souvent fausse. GdbTrace prend donc les noms de threads dans l'ELF.
+
+Test : `tests/test_board_rtos.py -k riot-f446` (`threadx-f446`, `zephyr-f446`), passé ([Tests](Tests)). À la fin, la carte reçoit de nouveau le firmware de `examples/nucleo-f446`.

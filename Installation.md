@@ -1,4 +1,4 @@
-GdbTrace est un débogueur pour microcontrôleurs Cortex-M, avec trace. Il est construit sur gdb (GDB/MI) et a une interface graphique tkinter. Le même outil débogue aussi un programme de l'hôte (x86-64, AArch64…).
+GdbTrace est un débogueur pour microcontrôleurs Cortex-M, avec trace. Il est construit sur gdb (GDB/MI) et a une interface graphique tkinter, claire ou sombre. Le même outil débogue aussi un programme de l'hôte (x86-64, AArch64…).
 
 Il couvre trois usages :
 
@@ -24,7 +24,7 @@ sudo apt install python3-tk gdb-multiarch openocd qemu-system-arm gcc-arm-none-e
 python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
 ```
 
-L'extra `dev` installe pytest et capstone, nécessaire au décodage de la trace ETM. Les outils externes ne servent qu'à ce qui les demande :
+pip installe aussi les dépendances Python, dont `ttkbootstrap`, qui donne les thèmes de l'interface ([Thème](Interface#thème)) et amène Pillow. Sur une installation antérieure au jalon 32, relancer la même commande `pip install -e '.[dev]'` : sans `ttkbootstrap`, l'interface s'ouvre avec les couleurs de base de Tk, sans mode sombre. L'extra `dev` installe pytest et capstone, nécessaire au décodage de la trace ETM. Les outils externes ne servent qu'à ce qui les demande :
 
 | Outil | Sert à |
 | --- | --- |
@@ -32,7 +32,7 @@ L'extra `dev` installe pytest et capstone, nécessaire au décodage de la trace 
 | `qemu-system-arm` | déboguer sans carte, ETM et MTB simulés |
 | `openocd` | sondes ST-Link, CMSIS-DAP… ; canal mémoire en marche ; capture SWO |
 | STM32CubeIDE ou STM32CubeCLT | `--stlink` : ST-LINK_gdbserver et le STM32CubeProgrammer dont il a besoin, cherchés dans le PATH puis sous `/opt/st` et `~/st` |
-| `arm-none-eabi-gcc` | compiler les firmwares d'exemple (`examples/`) |
+| `arm-none-eabi-gcc` | compiler les firmwares d'exemple (`examples/`) ; la démo RIOT demande aussi newlib (`libnewlib-arm-none-eabi`) |
 | `device-tree-compiler`, `cmake`, `ninja-build` | compiler la démo Zephyr (`tools/fetch_zephyr.sh` installe aussi `west` dans le venv) |
 | `xvfb-run` | lancer les tests de l'interface sans écran |
 
@@ -42,3 +42,5 @@ Pour un premier essai sans matériel :
 make -C examples/firmware
 .venv/bin/python -m gdbtrace examples/firmware/demo.elf
 ```
+
+Sans ELF, `.venv/bin/python -m gdbtrace` ouvre la page d'[accueil](Interface#accueil), qui dit quels outils manquent. `.venv/bin/python -m gdbtrace.mcp --check` fait le bilan complet : outils, sondes, démos à construire, thèmes.

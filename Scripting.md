@@ -512,6 +512,19 @@ est vérifiée par relecture, et les symboles restent ceux de l'ELF de la sessio
 `add_symbols(elf, offset=0)` ajoute les symboles d'un autre ELF (bootloader, image chargée à
 part) ; le profil, la trace et la couverture les connaissent aussi.
 
+`definition(nom, quiet=False)` dit où un nom est défini, comme `F12` dans la vue Source :
+fonction, variable globale ou statique de fichier, `typedef`, `struct`, `union`, `enum` ou
+énumérateur, d'après le DWARF. Il rend une liste de `{nom, genre, fichier, ligne, declaration}` :
+une entrée par fichier pour des `static` homonymes, une simple déclaration seulement si rien ne
+définit le nom.
+
+<!-- test -->
+```python
+d = gdbtrace.definition("animate")              # affiche « fonction     …/main.c:… »
+assert d and d[0]["fichier"].endswith("main.c") and not d[0]["declaration"]
+assert gdbtrace.definition("nom_inconnu", quiet=True) == []
+```
+
 <!-- test -->
 ```python
 res = gdbtrace.program()                        # affiche « demo.elf programmé : … vérifié »
@@ -847,6 +860,7 @@ gdbtrace.thread("consumer")
 | `etm_etr(buffer=None, stall=False)` | ETM écrit en RAM par l'ETR de la puce, lu en continu (comme `--etm-config --etm-port etr`) | STM32N6, cible arrêtée |
 | `etm_filter("fib", start=…, stop=…)` | ne tracer qu'une plage, ou entre deux lieux ; sans argument : tout le code | trace ETM (cible arrêtée si ETM réel) |
 | `trace_list(n)` | Trace.List : les dernières instructions exécutées | trace ETM ou MTB |
+| `trace_tasks()`, `task=` des appels de trace | trace par tâche : bilan par tâche ; listing, recherche, durées, arbre, distribution et couverture d'une tâche | trace d'instructions et journal des tâches |
 | `calls(n)` | flot des appels, retours et exceptions | idem |
 | `timing(top, unit="us")`, `timeline(n)` | durées par fonction, chronogramme en texte | idem |
 | `call_tree(depth=4, min_pct=1.0)` | arbre d'appels : durées par chemin d'appel → `dict` imbriqués | idem |
@@ -937,6 +951,35 @@ gdbtrace.wait(10)
 gdbtrace.trace_list(12)
 gdbtrace.cov.list()                             # fib seulement
 gdbtrace.etm_filter()                           # retour à tout le code
+```
+
+**Trace par tâche** ([Trace par tâche](Trace-ETM#trace-par-tâche)) : sous un RTOS dont le
+firmware écrit le journal des tâches (`gdbtrace_task_log_write`, ou `--task-hook`), chaque
+instruction tracée est rattachée à sa tâche. `trace_tasks()` fait le bilan par tâche
+(segments, instructions, cycles, part) et donne les derniers segments, avec leurs index de
+`trace_list` ; ce qui reste inconnu (« ? ») est dit, avec la raison. Le paramètre `task` (nom,
+ou adresse du bloc de contrôle) limite à une tâche `trace_list`, `trace_find`, `trace_export`,
+`timing`, `call_tree`, `distribution`, `coverage` et `cov.*` (`cov.task_db(tâche)` : la base de
+couverture de la tâche). Pour les durées, les segments de la tâche sont mis bout à bout : le
+temps des autres tâches n'y est pas. `trace_find("tâche worker")` trouve chaque reprise de la
+tâche. Cible arrêtée, cœur de la session ; pas dans une capture relue.
+
+`trace_find("ligne main.c:42")` (ou `line main.c:42`) trouve chaque passage de la trace sur une
+ligne du source : un résultat par passage, pas un par instruction de la ligne.
+
+<!-- test: examples/freertos/freertos.elf --etm-sim -->
+```python
+bp = gdbtrace.break_("worker_step")
+for _ in range(3):
+    gdbtrace.go(); gdbtrace.wait(20)
+r = gdbtrace.trace_tasks(segments=4)            # bilan par tâche, derniers segments
+assert any(t["tâche"] == "worker" for t in r["tâches"])
+assert gdbtrace.trace_list(8, task="worker")      # les dernières lignes de worker
+hits = gdbtrace.trace_find("tâche worker", show=2)   # chaque reprise de worker
+assert hits and all(h["tâche"] == "worker" for h in hits)
+t = gdbtrace.timing(5, task="worker")           # le temps processeur de worker seul
+assert "consumer_task" not in {st.name for st in t.rows()}
+gdbtrace.delete(bp.number)
 ```
 
 ### Retour arrière
@@ -1238,6 +1281,7 @@ gdbtrace.cov.export("couverture.html")
 |---|---|
 | `program(elf=None, verify=True)` | programme (ELF, ou image HEX, S-record, `fw.bin@adresse`), vérifie, reset → `ProgramResult` |
 | `add_symbols(elf, offset=0)` | symboles d'un autre ELF en plus |
+| `definition(nom, quiet=False)` | où le nom est défini (fonction, variable, type, énumérateur) → `[{nom, genre, fichier, ligne, declaration}]` |
 | `flash_loader(fichier, ram=None)`, `flash_info()`, `flash_erase(adresse=None, n=None)` | algorithme de flash (FLM, `.stldr`) exécuté sur la cible ; effacement par secteurs |
 | `chip`, `chip_info()` | puce du CMSIS-Pack (`--pack`, `--device`) |
 | `coresight()`, `mpu(nonsecure=False)` | composants des tables ROM CoreSight ; régions de la MPU (TrustZone : la non sécurisée) |
@@ -1258,12 +1302,14 @@ gdbtrace.cov.export("couverture.html")
 | `etm_etr(buffer=None, stall=False, cycle_accurate=False, timestamps=False)` | ETM par l'ETR (tampon en RAM, `(adresse, taille)` ou `__etr_buffer__`) ; cycles mesurés, horodatage |
 | `etm_config(**options)` | ETM et TPIU parallèle |
 | `etm_filter(*plages, start=(), stop=())` | filtre de la trace ETM ; sans argument : tout le code |
-| `trace_list(n=30, start=None)`, `calls(n=40)` | Trace.List (`start` : une page de la capture enregistrée relue, index absolus), flot d'appels |
+| `trace_list(n=30, start=None, task=None)`, `calls(n=40)` | Trace.List (`start` : une page de la capture enregistrée relue, index absolus ; `task` : les dernières lignes d'une tâche), flot d'appels |
+| `trace_tasks(segments=10, show=True)` | trace par tâche : bilan par tâche (segments, instructions, cycles, part), derniers segments, inconnus → `dict` |
 | `trace_recording()` | trace sur disque : capture enregistrée (`--trace-record`) ou relue (`--trace-file`) — fichier, source, taille, durée, événements, points de reprise |
-| `trace_find(requête, n=50000, show=20)`, `trace_export(fichier, n=100000)` | Trace.FindAll (adresse, fonction, « exception SysTick », texte) ; listing en CSV |
-| `timing(top=20, unit="us", n=None, kind=None)`, `timeline(n=30, unit="us")` | durées (trace sur disque, `n=None` : toute la trace, calculée au fil du décodage) |
-| `distribution(nom, bins=20, unit="us", log=None, n=None, show=True)` | Trace.STATistic.DISTribution → `Distribution` (`bins`, `percentiles`, `longest`, `summary()`) |
-| `cov.summary()`, `cov.list(top, file=None)`, `cov.files()` | couverture |
+| `trace_find(requête, n=50000, show=20, task=None)`, `trace_export(fichier, n=100000, task=None)` | Trace.FindAll (adresse, fonction, « exception SysTick », « tâche worker », « ligne main.c:42 », texte) ; listing en CSV (colonne tâche) |
+| `timing(top=20, unit="us", n=None, kind=None, task=None)`, `timeline(n=30, unit="us")` | durées (trace sur disque, `n=None` : toute la trace, calculée au fil du décodage ; `task` : le temps processeur d'une tâche) |
+| `call_tree(depth=4, min_pct=1.0, unit="us", n=None, task=None)` | arbre d'appels → `dict` imbriqués ; `task` : celui d'une tâche |
+| `distribution(nom, bins=20, unit="us", log=None, n=None, show=True, task=None)` | Trace.STATistic.DISTribution → `Distribution` (`bins`, `percentiles`, `longest`, `summary()`) ; `task` : les appels faits par une tâche |
+| `coverage(top=20, task=None)`, `cov.summary()`, `cov.list(top, file=None)`, `cov.files()`, `cov.task_db(tâche)` | couverture (`task` : celle d'une tâche, sur la trace gardée) |
 | `cov.save(f)`, `cov.load(f, merge=True)`, `cov.export(f)`, `cov.reset()` | campagnes, rapports |
 | `mtb(n=20)`, `mtb_stats()`, `mtb_probe()` | MTB (Cortex-M0+) |
 | `replay.enable(on=True)`, `replay.where()`, `replay.goto(index)`, `replay.back(n=1, line=False)`, `replay.step(n=1, line=False)`, `replay.out()`, `replay.finish()`, `replay.back_to_break()`, `replay.forward_to_break()`, `replay.regs()`, `replay.read(adr, n)`, `replay.var(nom)`, `replay.end()` | retour arrière dans la trace (`--replay`) |

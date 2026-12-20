@@ -1,6 +1,7 @@
-GdbTrace se lance par `python -m gdbtrace`, suivi de l'ELF à déboguer puis des options. Sans option de cible, un ELF ARM part sous QEMU et un ELF de l'hôte est exécuté par gdb.
+GdbTrace se lance par `python -m gdbtrace`, suivi de l'ELF à déboguer puis des options. Sans option de cible, un ELF ARM part sous QEMU et un ELF de l'hôte est exécuté par gdb. Sans ELF ni configuration, l'interface s'ouvre sur la page d'[accueil](Interface#accueil) : configurations et ELF récents, à ouvrir ou à lancer.
 
 ```bash
+.venv/bin/python -m gdbtrace                                               # page d'accueil
 .venv/bin/python -m gdbtrace examples/firmware/demo.elf                    # QEMU mps2-an385
 .venv/bin/python -m gdbtrace fw.elf --openocd board/st_nucleo_f7.cfg       # sonde, OpenOCD lancé par GdbTrace
 .venv/bin/python -m gdbtrace fw.elf --stlink                               # sonde ST-LINK, ST-LINK_gdbserver
@@ -66,7 +67,7 @@ La vérification compare les sections par CRC (`compare-sections`). Avec ST-LINK
 - **Fichier › Ajouter des symboles…** (`--add-symbols ELF[@DÉCALAGE]`) : les symboles d'un autre ELF (bootloader, image chargée à part) s'ajoutent à ceux de la session ; Source, Pile, profil, trace et couverture les connaissent. Ils restent après une programmation.
 - **Reprogrammer l'ELF courant** (`Ctrl+R`) : après une recompilation.
 - **ELF récents** : les 8 derniers.
-- Sans ELF sur la ligne de commande, l'interface démarre sans cible : choisir l'ELF lance la cible puis la programme.
+- Sans ELF sur la ligne de commande, l'interface démarre sans cible, sur l'accueil : choisir un ELF (Programmer un ELF…, ELF récents, palette) lance une session aux options par défaut, QEMU pour un ELF Cortex-M ou RISC-V, gdb pour un programme de l'hôte. Avec des options de cible sur la ligne de commande, la cible décrite est lancée puis programmée.
 - Pendant la programmation, Go, Break, les pas et les réglages de trace sont refusés jusqu'à la fin.
 
 | Option | Effet |
@@ -236,7 +237,7 @@ Sous QEMU, **Reset** est un vrai reset de la machine (`system_reset` sur un seco
 périphériques, NVIC et mode du cœur repartent à neuf. Un ELF programmé depuis le lancement est
 réécrit après le reset, car QEMU recharge l'image passée au démarrage.
 
-Raccourcis : `F5` Go, `F8` Break, `F11` Step, `F10` Over, `Shift+F11` Out, `F7` Step assembleur,
+Raccourcis : `F5` Go, `F8` Break, `F11` Step, `F10` Over, `Maj+F11` Out, `F7` Step assembleur,
 `Ctrl+O` Programmer un ELF, `Ctrl+R` Reprogrammer.
 Un double-clic dans la marge de la vue Source ou Désassemblage pose ou retire un breakpoint.
 - **Breakpoints à action et à compteur** (vue Breakpoints, bouton **Options…** ou clic droit).

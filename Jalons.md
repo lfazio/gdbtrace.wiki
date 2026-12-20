@@ -31,7 +31,11 @@ Le développement avance par jalons ; ✅ : fait et validé, 🚧 : fait, à val
 | 27. RISC-V | Cœur RV32 sous QEMU `virt` : architecture lue dans l'ELF, registres de l'ABI et CSR du mode machine décodés, fautes d'après `mcause` / `mepc` / `mtval` et arrêt sur faute, trace simulée (Trace.List, couverture, timing), chrono par `mtime`, FreeRTOS (port RISC-V, temps des tâches) ; options du Cortex-M refusées en le disant ([RISC-V](RISC-V)) | ✅ (QEMU) |
 | 28. Caches, option bytes, trace de plusieurs cœurs | Caches L1 des M7 et M55 : géométrie, maintenance, lignes du M55, cohérence de la sonde ([Caches](Caches)) ; option bytes des STM32 F0, G0, F446, F74x : lecture décodée, écriture des seuls champs sûrs ([Option bytes](Option-bytes)) ; trace d'instructions de chaque cœur par le même funnel, un ID par cœur ([TrustZone et multi-cœur](TrustZone-et-multi-cœur)) | 🚧 |
 | 29. RTOS RIOT, ThreadX et Zephyr | Interface RTOS commune (vues RTOS, Profil et Temps des tâches, API, MCP, DAP, `--os`) ; RIOT (micro:bit), ThreadX et Zephyr (`mps2-an385`) : tâches, états, piles et marques de pile, objets du noyau, contexte des tâches suspendues, temps des tâches par le journal en RAM ; breakpoint limité à une tâche ; débordement de pile signalé ([RTOS et threads](RTOS-et-threads)) | ✅ (QEMU) |
-| 30. Débogage dans une tâche suspendue | Tâche suivie : registres (FPU comprise), pile, locales, Watch et source d'une tâche suspendue, d'un arrêt à l'autre, registres réels remis avant toute reprise ; reprise d'une tâche (`go_task`) ; pas depuis une tâche suivie ; démos Cortex-M4F sous QEMU `mps2-an386` ; démos RIOT, ThreadX et Zephyr sur Nucleo-F446RE et F072RB, par OpenOCD `--rtos` (ses threads comparés aux nôtres) ; MCP (`task` de `backtrace`, `registers`, `evaluate`, `go`), DAP (locales et registres des frames de tâche, pas sur le fil d'une tâche) ([RTOS et threads](RTOS-et-threads)) | ✅ QEMU ; 🚧 sur carte |
+| 30. Débogage dans une tâche suspendue | Tâche suivie : registres (FPU comprise), pile, locales, Watch et source d'une tâche suspendue, d'un arrêt à l'autre, registres réels remis avant toute reprise ; reprise d'une tâche (`go_task`) ; pas depuis une tâche suivie ; démos Cortex-M4F sous QEMU `mps2-an386` ; démos RIOT, ThreadX et Zephyr sur Nucleo-F446RE et F072RB, par OpenOCD `--rtos` (ses threads comparés aux nôtres) ; MCP (`task` de `backtrace`, `registers`, `evaluate`, `go`), DAP (locales et registres des frames de tâche, pas sur le fil d'une tâche) ([RTOS et threads](RTOS-et-threads)) | ✅ QEMU, F446RE ; 🚧 F072RB |
+| 31. Trace par tâche | Chaque instruction tracée rattachée à sa tâche, par alignement des appels de l'écrivain du journal sur ses entrées : colonne et filtre Tâche (vues Trace, Timing, Couverture), saut d'une tranche du chronogramme à la trace, `trace_tasks` et paramètre `task` (API, MCP), `--task-hook` ; ETM, MTB et trace RISC-V ([Trace par tâche](Trace-ETM#trace-par-tâche)) | ✅ |
+| 32. Thème | Interface habillée par ttkbootstrap : 15 familles de thèmes, claires et sombres, menu Affichage, barre d'outils et pastilles d'état, boîtes de dialogue au thème ; repli sans ttkbootstrap ([Thème](Interface#thème)) | ✅ |
+| 33. Accueil et commandes | Page d'accueil, palette de commandes (`Ctrl+Maj+P`), raccourcis configurables, sélecteur de fichiers au thème ; lancement sans ELF ([Interface](Interface)) | ✅ |
+| 34. Vue Source | Coloration, recherche, aller à la ligne, historique de navigation, définition (`F12`), valeur au survol, menu contextuel (Go jusqu'ici, Placer le PC), marge couverture / exécutions / profil ; `gdbtrace.definition`, recherche `ligne main.c:42` dans la trace ([Vue Source](Interface#vue-source)) | ✅ |
 
 ## Validation sur carte
 
@@ -64,14 +68,15 @@ Chaque jalon est d'abord validé sous QEMU. Il est ensuite passé sur chaque car
 | 26. Trace sur disque | ✅ ETMv4 et ITM en trames TPIU (SWO) | ✅ ETM de l'ETR, ITM du SWO dans `FICHIER.itm` | ✅ ETMv3 (start/stop) et ITM par SWO | — | — |
 | 28. Caches | ✅ 4 Ko + 4 Ko ; la sonde voit le D-cache | ✅ 32 Ko + 32 Ko, lignes lues (sale, propre) ; la sonde voit le D-cache | — | — | — |
 | 28. Option bytes | ✅ lecture, écriture | — (OTP du BSEC) | ✅ lecture, écriture | 🚧 | 🚧 |
-| 29. RIOT, ThreadX, Zephyr | — | — | 🚧 RIOT, ThreadX, Zephyr | 🚧 RIOT | — |
-| 30. Tâche suivie, `--rtos` | — | — | 🚧 contexte FPU, `go_task`, breakpoint par tâche, threads d'OpenOCD comparés | 🚧 `go_task`, breakpoint par tâche, threads d'OpenOCD comparés | — |
+| 29. RIOT, ThreadX, Zephyr | — | — | ✅ RIOT, ThreadX, Zephyr | 🚧 RIOT | — |
+| 30. Tâche suivie, `--rtos` | — | — | ✅ contexte FPU, `go_task`, breakpoint par tâche, threads d'OpenOCD comparés | 🚧 `go_task`, breakpoint par tâche, threads d'OpenOCD comparés | — |
+| 31. Trace par tâche | ✅ ETMv4 par SWO, cœur à 4 MHz (à 16 MHz, la trace déborde aux changements de tâche) | ✅ ETMv4 par l'ETR | — | — | — |
 
-Les démos RTOS sur carte (29, 30) ne visent que la F446 (M4F, FPU) et la F072 (M0) ; les autres cartes gardent leur démo FreeRTOS. Les autres jalons ne dépendent pas d'une carte. Ils sont validés sous QEMU et sur l'hôte : programmes natifs (12), serveur MCP (16, 21), distribution des durées (24), retour arrière (25 ; comparé à QEMU pas à pas), DAP et JUnit (26), RISC-V (27 ; aucune carte RISC-V de test).
+Les démos RTOS sur carte (29, 30) ne visent que la F446 (M4F, FPU) et la F072 (M0) ; les autres cartes gardent leur démo FreeRTOS. Les autres jalons ne dépendent pas d'une carte. Ils sont validés sous QEMU et sur l'hôte : programmes natifs (12), serveur MCP (16, 21), distribution des durées (24), retour arrière (25 ; comparé à QEMU pas à pas), DAP et JUnit (26), RISC-V (27 ; aucune carte RISC-V de test), interface (32 à 34 ; les tests sur carte la font tourner en entier).
 
 Ce qu'aucune carte de test n'a encore passé :
 - la MTB (9, 18) : le M0+ de la STM32G070 n'en a pas ;
 - la vue Faute sur une vraie faute, le vector catch et le semihosting par OpenOCD (19) ;
-- les démos RIOT, ThreadX et Zephyr, la tâche suivie et le support RTOS d'OpenOCD (`--rtos`) (29, 30) : test prêt, `tests/test_board_rtos.py` ;
+- la démo RIOT et la tâche suivie sur un Cortex-M0 (29, 30) : test prêt pour la Nucleo-F072RB, `tests/test_board_rtos.py -k riot-f072` ;
 - le port de trace parallèle ;
 - plusieurs cœurs et l'arrêt synchrone par CTI (23), la trace de deux cœurs par le funnel (28) : aucune carte de test n'a deux cœurs (STM32H7 à faire) ;

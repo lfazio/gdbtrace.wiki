@@ -17,7 +17,7 @@ La vue **Trace** montre :
 - **Listing** : les N dernières instructions avant l'arrêt, avec fonction, désassemblage, ligne source, exceptions et retours ;
 - **Appels** : appels, retours et exceptions, indentés par profondeur.
 
-**Chercher** (Trace.Find) dans le listing : une adresse (`0x8000120`), un nom de fonction (chaque entrée dans la fonction), `exception` ou `exception SysTick` (ou son numéro), sinon du texte (instruction, fonction, fichier). ◀ et ▶ passent d'une occurrence à l'autre, **Tout trouver** les surligne toutes. **Exporter…** écrit le listing en CSV (index, type, adresse, fonction, instruction, fichier, ligne). Dans un script : `trace_find`, `trace_export`.
+**Chercher** (Trace.Find) dans le listing : une adresse (`0x8000120`), un nom de fonction (chaque entrée dans la fonction), `exception` ou `exception SysTick` (ou son numéro), `tâche worker` (chaque reprise de la tâche, voir [Trace par tâche](#trace-par-tâche)), `ligne main.c:42` (chaque passage sur cette ligne ; aussi « Chercher dans la trace » au clic droit dans la vue Source), sinon du texte (instruction, fonction, fichier). ◀ et ▶ passent d'une occurrence à l'autre, **Tout trouver** les surligne toutes. **Exporter…** écrit le listing en CSV (index, type, adresse, fonction, instruction, fichier, ligne, tâche). Dans un script : `trace_find`, `trace_export`.
 
 En capture continue, Trace et Timing se redessinent à l'arrêt, et la Couverture ne met à jour que son résumé en marche : l'interface reste fluide.
 
@@ -50,6 +50,34 @@ La vue **Couverture** déduit la couverture du code objet de la trace d'instruct
 Elle liste fichiers et fonctions (ok, partiel, jamais). **Annoter Source et Désassemblage** marque chaque ligne (✔ ½ ✘) et nomme l'issue manquante d'un branchement. La base s'accumule d'exécution en exécution jusqu'à **RàZ** ; **Enregistrer** et **Charger** cumulent des campagnes. Rapports : HTML autonome et LCOV (`.info`).
 
 Tant qu'aucune instruction n'arrive, les vues Couverture et Trace disent pourquoi : pas de capture, sonde qui ne sert pas le SWO, flux sans formateur, aucun octet de l'ETM.
+
+## Trace par tâche
+
+Sous un RTOS, la trace d'instructions ne dit pas quelle tâche s'exécute. Le journal des changements de tâche du firmware le dit, sans dire quel code tourne. GdbTrace les aligne : chaque appel de l'écrivain du journal se voit dans la trace, et le n-ième appel tracé est la n-ième entrée du journal. Chaque instruction tracée est ainsi rattachée à sa tâche.
+
+Côté firmware, le crochet de changement de tâche du RTOS appelle `gdbtrace_task_log_write(tcb, ts)` (`examples/common/gdbtrace_task_log.c`, à reprendre tel quel) : une entrée de l'anneau `gdbtrace_task_log` par appel, avec le bloc de contrôle entrant (0 : le cœur attend). Les démos FreeRTOS, RIOT, ThreadX et Zephyr le font toutes ([RTOS et threads](RTOS-et-threads)). Un firmware qui a déjà son propre écrivain le nomme par `--task-hook FONCTION` (clé `trace.task-hook`) : il doit écrire une entrée par appel, sans exception.
+
+Cela marche avec toute trace d'instructions du cœur de la session : ETM (réel ou simulé), MTB (réelle ou simulée), trace RISC-V simulée. Le découpage se fait à l'arrêt, sur la trace gardée.
+
+| Où | Ce que donne la trace par tâche |
+| --- | --- |
+| Vue Trace | colonne **Tâche** du listing ; liste **Tâche** : les dernières instructions de cette tâche seulement ; changements de tâche marqués dans l'onglet Appels ; recherche `tâche worker`, suivie d'une autre recherche pour chercher parmi ses lignes (`tâche worker exception`) |
+| Vue Timing | liste **Tâche** : durées, arbre d'appels et distribution d'une tâche, ses segments mis bout à bout (le temps des autres tâches n'y est pas, le changement de contexte compte comme une exception) |
+| Vue Couverture | liste **Tâche** : le code qu'a exécuté cette tâche (sur la trace gardée) |
+| Vue Temps des tâches | double-clic sur une tranche du chronogramme (ou sur une tâche du tableau : sa dernière tranche) : la vue Trace montre cette tranche |
+| Script, MCP | `trace_tasks()` (bilan par tâche : segments, instructions, cycles, part ; derniers segments) ; paramètre `task` de `trace_list`, `trace_find`, `trace_export`, `timing`, `call_tree`, `distribution`, `coverage` ([Scripting Python](Scripting), [Serveur MCP](Serveur-MCP)) |
+
+La tâche change à l'appel de l'écrivain : la fin du gestionnaire du changement de contexte appartient déjà à la tâche entrante. Dans une interruption, la tâche est celle qui a été interrompue. Ce qui ne peut pas être attribué le dit :
+
+- **« ? »** : avant un trou de la trace (débordement, filtre ETM, fenêtre MTB qui a tourné), ou plus ancien que les entrées encore dans l'anneau du journal ; toute la trace quand l'ETM débordait à l'arrêt (« fin de la trace perdue ») : des changements de tâche ont pu passer dans ce qui manque ;
+- **« — »** : avant la première entrée du journal (démarrage, avant l'ordonnanceur) ;
+- **« (inactif) »** : le bloc 0, le cœur qui attend sans tâche (RIOT, ThreadX).
+
+La dernière entrée du journal doit être la tâche courante à l'arrêt ; sinon l'alignement est refusé, et dit. Une écriture que l'arrêt a interrompue n'est pas encore au journal : son segment prend la tâche courante. Le journal est lu en marche par le canal mémoire tant qu'une trace d'instructions est active, pour que l'anneau ne tourne pas entre deux lectures.
+
+Limites : cœur de la session seulement ; pas dans une capture enregistrée relue (`--trace-file`, sans journal) ; un filtre ETM qui exclut l'écrivain ne laisse voir qu'une seule tâche (dit). Validé sous QEMU sur les six démos RTOS (FreeRTOS sur Cortex-M3, M0 avec la MTB et RISC-V ; RIOT, ThreadX, Zephyr), et sur carte : Nucleo-N657X0-Q (ETR) et Nucleo-F746ZG (SWO).
+
+Par SWO, la fin de la trace compte : c'est d'elle que part l'alignement. À l'arrêt, GdbTrace coupe l'ETM et pousse ses derniers octets hors du TPIU. Si l'ETM débordait à cet instant, la fin est perdue et tout reste « ? ». Sur une F746 à 2 Mbit/s, c'est le cas de la plupart des arrêts à 16 MHz ; avec un cœur à 4 MHz, la trace va presque toujours jusqu'à l'arrêt. Ralentir le cœur, ou relancer.
 
 ## Pour aller plus loin
 
@@ -226,8 +254,9 @@ est déduit du brut, comme une interruption. Une fonction préemptée reste donc
 dessiné en plusieurs morceaux. Limite : la trace d'instructions ne dit pas *quelle* tâche
 reprend. Si plusieurs tâches sont arrêtées au même endroit avec des piles différentes, la
 décision est reportée au premier retour. Si elle reste ambiguë, les morceaux sont comptés
-comme appels partiels plutôt que d'être attribués au hasard (le net reste exact). Tracer
-les changements de tâche par ITM lèverait cette limite (à faire).
+comme appels partiels plutôt que d'être attribués au hasard (le net reste exact). La
+[trace par tâche](#trace-par-tâche) lève cette limite pour le temps d'une tâche : ses segments,
+mis bout à bout, sont analysés seuls (`timing(task=…)`, liste Tâche de la vue Timing).
 
 ### Couverture de code (vue Couverture)
 

@@ -1,6 +1,6 @@
 Un agent peut déboguer à votre place, ou avec vous : `python -m gdbtrace.mcp` est un serveur
 MCP (Model Context Protocol) sur stdio. L'agent ouvre une session GdbTrace sans interface,
-comme le mode batch, et la pilote par 71 outils.
+comme le mode batch, et la pilote par 73 outils.
 
 ### Mise en route pas à pas
 
@@ -86,12 +86,14 @@ nouveau `connect` ferme la précédente.
 | `memory`, `memory_write` | dump (`address` : nombre ou expression, 4096 octets au plus) ; écriture d'octets (`data`) ou d'un entier (`value`, `size`) |
 | `memory_fill`, `memory_find`, `memory_file` | Data.Set, Data.Find (motif entier, octets ou texte), et `save` / `load` / `compare` avec un fichier (.bin, .hex, .srec, ELF) |
 | `symbols`, `add_symbols` | fonctions et variables de l'ELF ; symboles d'un autre ELF (`offset`) |
+| `definition` | où un nom est défini d'après le DWARF : fonction, variable, type, énumérateur → genre, fichier:ligne |
 | `peripheral` | registres décodés d'un périphérique d'après le SVD (`svd` : le charger) ; sans `name` : la liste |
 | `threads` (`select`), `rtos`, `task`, `queues`, `task_times` | threads d'un programme de l'hôte (ou tâches exposées par OpenOCD `--rtos`) ; tâches du RTOS (FreeRTOS, RIOT, ThreadX, Zephyr ; débordements de pile signalés), contexte d'une tâche, objets du noyau, temps par tâche |
-| `trace_list`, `trace_find`, `trace_export`, `calls` | trace d'instructions de l'exécution qui précède l'arrêt (décodée avant d'être rendue) : listing (`start` : une page d'une capture enregistrée relue), recherche, export CSV, flot d'appels |
+| `trace_list`, `trace_find`, `trace_export`, `calls` | trace d'instructions de l'exécution qui précède l'arrêt (décodée avant d'être rendue) : listing (`start` : une page d'une capture enregistrée relue), recherche, export CSV, flot d'appels ; `task` : les lignes d'une tâche du RTOS |
+| `trace_tasks` | trace par tâche ([Trace ETM](Trace-ETM#trace-par-tâche)) : par tâche, segments, instructions, cycles et part ; les `segments` derniers segments avec leurs index de Trace.List ; ce qui reste inconnu (« ? ») et pourquoi |
 | `trace_recording` | trace sur disque : capture enregistrée ou relue (fichier, source, taille, durée, événements, points de reprise) |
-| `etm_filter`, `coverage` | filtre de la trace ETM (`ranges`, `start`, `stop`) ; couverture, `export` (.html, .info, .json), `reset` |
-| `timing`, `call_tree`, `irq_stats`, `distribution` | durées par fonction, arbre d'appels, statistiques des exceptions ; histogramme et centiles des durées d'une fonction, d'une exception ou d'une tâche, appels les plus longs avec leur index (`trace_list`) |
+| `etm_filter`, `coverage` | filtre de la trace ETM (`ranges`, `start`, `stop`) ; couverture, `export` (.html, .info, .json), `reset`, `task` (celle d'une tâche) |
+| `timing`, `call_tree`, `irq_stats`, `distribution` | durées par fonction, arbre d'appels, statistiques des exceptions ; histogramme et centiles des durées d'une fonction, d'une exception ou d'une tâche, appels les plus longs avec leur index (`trace_list`) ; `task` (sauf `irq_stats`) : la seule tâche, ses segments mis bout à bout |
 | `var_trace`, `snoop`, `var_samples` | variable tracée par le DWT, ou échantillonnée par le canal mémoire ; ses valeurs |
 | `chrono`, `counters`, `profile`, `itm`, `terminal` | temps de la dernière exécution, compteurs de performance, profil statistique, texte ITM, terminal (semihosting, RTT) |
 | `fault` | analyse de la faute en cours ; `catch` : arrêt sur faute |
@@ -162,9 +164,9 @@ L'agent commence par l'outil `connect`, avec les options de la ligne de commande
 | `break`, `watch`, `enable`, `delete`, `breakpoints` | breakpoints et watchpoints (condition, compteur, message) |
 | `evaluate`, `set`, `type`, `registers`, `backtrace`, `disassemble` | données ; `evaluate` relit en marche une globale déjà évaluée |
 | `memory`, `memory_write`, `memory_fill`, `memory_find`, `memory_file` | mémoire : dump, écriture, remplissage, recherche, fichiers |
-| `symbols`, `add_symbols`, `peripheral` | symboles, autres ELF, périphériques d'après le SVD |
+| `symbols`, `definition`, `add_symbols`, `peripheral` | symboles, autres ELF, périphériques d'après le SVD |
 | `threads`, `rtos`, `task`, `queues`, `task_times` | threads, tâches et objets du RTOS, temps par tâche |
-| `trace_list`, `trace_find`, `trace_export`, `calls`, `etm_filter`, `coverage`, `timing`, `call_tree`, `irq_stats` | trace et analyses |
+| `trace_list`, `trace_find`, `trace_export`, `calls`, `trace_tasks`, `etm_filter`, `coverage`, `timing`, `call_tree`, `irq_stats` | trace et analyses (par tâche : `task`) |
 | `var_trace`, `snoop`, `var_samples`, `chrono`, `counters`, `profile`, `itm`, `terminal`, `fault` | mesures, variables dans le temps, sorties du programme, fautes |
 | `program`, `gdb` (commande CLI brute), `python` (code avec l'objet `gdbtrace`) | le reste |
 
