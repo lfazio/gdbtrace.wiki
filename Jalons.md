@@ -67,7 +67,7 @@ Chaque jalon est d'abord validé sous QEMU. Il est ensuite passé sur chaque car
 | 23. TrustZone | — | ✅ monde sécurisé, registres bancaires (vue Registres) | — | — | — |
 | 26. Trace sur disque | ✅ ETMv4 et ITM en trames TPIU (SWO) | ✅ ETM de l'ETR, ITM du SWO dans `FICHIER.itm` | ✅ ETMv3 (start/stop) et ITM par SWO | — | — |
 | 28. Caches | ✅ 4 Ko + 4 Ko ; la sonde voit le D-cache | ✅ 32 Ko + 32 Ko, lignes lues (sale, propre) ; la sonde voit le D-cache | — | — | — |
-| 28. Option bytes | ✅ lecture, écriture | — (OTP du BSEC) | ✅ lecture, écriture | ✅ lecture ; 🚧 écriture | 🚧 |
+| 28. Option bytes | ✅ lecture, écriture | — (OTP du BSEC) | ✅ lecture, écriture | ✅ lecture, écriture | 🚧 |
 | 29. RIOT, ThreadX, Zephyr | — | — | ✅ RIOT, ThreadX, Zephyr | ✅ RIOT | — |
 | 30. Tâche suivie, `--rtos` | — | — | ✅ contexte FPU, `go_task`, breakpoint par tâche, threads d'OpenOCD comparés | ✅ `go_task`, breakpoint par tâche, threads d'OpenOCD comparés | — |
 | 31. Trace par tâche | ✅ ETMv4 par SWO, cœur à 4 MHz (à 16 MHz, la trace déborde aux changements de tâche) | ✅ ETMv4 par l'ETR | — | — | — |
