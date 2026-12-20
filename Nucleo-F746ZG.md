@@ -28,6 +28,7 @@ Elle équivaut à :
 - `--cpu-hz` doit être la fréquence réelle du cœur, pour le débit SWO et la conversion en µs.
 - Le fichier SVD vient de STM32CubeIDE.
 - Plusieurs sondes branchées : `STLINK_SERIAL=<numéro de série>` choisit la bonne.
+- `STLINK_DAP=1` : accès direct au DAP au lieu du pilote HLA ; l'arrêt sur faute passe alors par le vector catch ([Fautes](Données-et-périphériques#fautes-vue-faute)).
 - La connexion se fait sous reset. Pour s'attacher à un cœur qui tourne sans le réinitialiser : `CONNECT_UNDER_RESET=0` et `--no-load`.
 
 Le débit du SWO limite la trace sans perte : environ 3,5 MHz de cœur tracé avec un ST-Link V2-1, 20 à 35 MHz avec un STLINK-V3. Au-delà, `--etm-stall` est indispensable.

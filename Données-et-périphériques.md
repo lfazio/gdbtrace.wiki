@@ -88,9 +88,18 @@ Arrêtée dans un gestionnaire de faute (HardFault, MemManage, BusFault, UsageFa
 
 Un Cortex-M0 ou M0+ n'a pas de registre de cause : tout monte en HardFault. La cause est alors **déduite** de l'instruction fautive et du cadre : bit Thumb à 0, instruction indéfinie, accès non aligné ou à une adresse sans mémoire (adresse calculée avec les registres de l'instant).
 
-**Arrêt sur faute** (Run › Arrêt sur faute, case de la vue, `--break-on-fault`) : la cible s'arrête à l'entrée de toute faute, avant que le gestionnaire ne touche à rien. GdbTrace se sert du vector catch du cœur (DEMCR, ou `cortex_m vector_catch` d'OpenOCD) ; QEMU ne l'émule pas, et GdbTrace pose alors des breakpoints sur les gestionnaires de la table des vecteurs.
+**Arrêt sur faute** (Run › Arrêt sur faute, case de la vue, `--break-on-fault`) : la cible s'arrête à l'entrée de toute faute, avant que le gestionnaire ne touche à rien. Deux méthodes, la console dit laquelle :
 
-Démo : `examples/faults` (`make -C examples/faults`), un Cortex-M3 sous `mps2-an385` et un Cortex-M0 sous `microbit` ; écrire 1 à 6 dans `fault_kind` déclenche une faute différente. Dans un script : `gdbtrace.fault()`.
+- **vector catch** du cœur (DEMCR, ou `cortex_m vector_catch` d'OpenOCD) : aucun breakpoint pris, tient à travers les resets. C'est le cas par ST-LINK_gdbserver, et par OpenOCD en accès direct au DAP ;
+- **breakpoints** sur les gestionnaires de la table des vecteurs (un sur un Cortex-M0, jusqu'à cinq ailleurs) : sous QEMU, qui n'émule pas le vector catch, et par OpenOCD avec le pilote HLA d'une ST-LINK (`hla_swd`, le défaut des fichiers `configs/nucleo-*.cfg`), qui réécrit DEMCR à chaque reprise.
+
+`STLINK_DAP=1` devant la commande fait prendre à ces fichiers l'accès direct au DAP (`dapdirect_swd` ; microprogramme V2J24 de la ST-LINK, ou plus récent), donc le vector catch.
+
+Une écriture vers une adresse sans mémoire peut donner une faute **imprécise** (`IMPRECISERR`) : elle échoue après coup, et le PC empilé est plus loin, parfois déjà dans la fonction appelante (vu sur le Cortex-M7). La vue le dit ; l'instruction fautive est à chercher avant la ligne montrée.
+
+Une faute dans une tâche d'un RTOS est analysée sur la pile de la tâche (PSP) ; le saut vers une adresse sans mémoire dit d'où venait l'appel.
+
+Démo : `examples/faults` (`make -C examples/faults`), un Cortex-M3 sous `mps2-an385` et un Cortex-M0 sous `microbit` ; écrire 1 à 8 dans `fault_kind` déclenche une faute différente. `make -C examples/faults cartes` la construit pour les Nucleo-F746ZG, F072RB et N657X0-Q (en RAM). Dans un script : `gdbtrace.fault()`.
 
 ## Pour aller plus loin
 

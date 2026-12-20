@@ -61,7 +61,7 @@ Chaque jalon est d'abord validé sous QEMU. Il est ensuite passé sur chaque car
 | 15. Configurations | ✅ | ✅ | ✅ | ✅ | 🚧 |
 | 17. Nucleo-F446RE | — | — | ✅ | — | — |
 | 18. Mesure du temps | ✅ `DWT_CYCCNT` | ✅ `DWT_CYCCNT` | ✅ `DWT_CYCCNT` | ✅ SysTick ; journal des tâches en RAM | 🚧 |
-| 19. Débogage de tous les jours | ✅ RTT | ✅ RTT par le relais | ✅ RTT | ✅ RTT | 🚧 |
+| 19. Débogage de tous les jours | ✅ RTT, fautes (breakpoints ; vector catch en accès direct au DAP), semihosting d'OpenOCD | ✅ RTT par le relais, fautes (vector catch) | ✅ RTT | ✅ RTT, fautes (breakpoints ; vector catch en accès direct au DAP), semihosting d'OpenOCD | 🚧 |
 | 20. Analyse de trace avancée | ✅ compteurs du DWT | ✅ PMU | ✅ compteurs du DWT | — | — |
 | 22. Toutes les puces Cortex-M | ✅ tables ROM (sans CTI), MPU | ✅ tables ROM, MPU, flash XSPI par un `.stldr` | ✅ tables ROM, MPU, flash par le FLM du pack Keil | ✅ tables ROM (pas d'ETM, dit), pas de MPU | 🚧 |
 | 23. TrustZone | — | ✅ monde sécurisé, registres bancaires (vue Registres) | — | — | — |
@@ -76,6 +76,5 @@ Les démos RTOS sur carte (29, 30) ne visent que la F446 (M4F, FPU) et la F072 (
 
 Ce qu'aucune carte de test n'a encore passé :
 - la MTB (9, 18) : le M0+ de la STM32G070 n'en a pas ;
-- la vue Faute sur une vraie faute, le vector catch et le semihosting par OpenOCD (19) ;
 - le port de trace parallèle ;
 - plusieurs cœurs et l'arrêt synchrone par CTI (23), la trace de deux cœurs par le funnel (28) : aucune carte de test n'a deux cœurs (STM32H7 à faire) ;

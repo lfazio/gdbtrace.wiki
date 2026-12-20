@@ -32,7 +32,7 @@ pip installe aussi les dépendances Python, dont `ttkbootstrap`, qui donne les t
 | `qemu-system-arm` | déboguer sans carte, ETM et MTB simulés |
 | `openocd` | sondes ST-Link, CMSIS-DAP… ; canal mémoire en marche ; capture SWO |
 | STM32CubeIDE ou STM32CubeCLT | `--stlink` : ST-LINK_gdbserver et le STM32CubeProgrammer dont il a besoin, cherchés dans le PATH puis sous `/opt/st` et `~/st` |
-| `arm-none-eabi-gcc` | compiler les firmwares d'exemple (`examples/`) ; la démo RIOT demande aussi newlib (`libnewlib-arm-none-eabi`) |
+| `arm-none-eabi-gcc` | compiler les firmwares d'exemple (`examples/`) ; avec `picolibc-arm-none-eabi` (Debian récente, recommandé par le paquet du compilateur) ou newlib |
 | `device-tree-compiler`, `cmake`, `ninja-build` | compiler la démo Zephyr (`tools/fetch_zephyr.sh` installe aussi `west` dans le venv) |
 | `xvfb-run` | lancer les tests de l'interface sans écran |
 

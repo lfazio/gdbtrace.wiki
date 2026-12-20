@@ -27,6 +27,7 @@ Elle équivaut à :
 
 - `0x08000460` est l'adresse du `bx lr` de `worker_step` dans ce firmware, construit avec arm-none-eabi-gcc 15.3 (Désassemblage, ou `arm-none-eabi-objdump -d`). Un autre compilateur peut la déplacer : le test sur carte vérifie qu'elle est juste.
 - Plusieurs sondes branchées : `STLINK_SERIAL=<numéro de série>` choisit la bonne.
+- `STLINK_DAP=1` : accès direct au DAP au lieu du pilote HLA ; l'arrêt sur faute passe alors par le vector catch ([Fautes](Données-et-périphériques#fautes-vue-faute)).
 - La connexion se fait sous reset ; `CONNECT_UNDER_RESET=0` et `--no-load` pour s'attacher sans reset.
 
 ## L'ETMv3 d'un Cortex-M4 par le SWO

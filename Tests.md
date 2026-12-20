@@ -97,6 +97,16 @@ Sur chaque carte, la session éprouve aussi les mesures et la puce (`extra`, `te
   (`DATA0` du F0, sinon `nRST_STDBY`), le vérifie après rechargement, puis remet l'ancienne
   valeur ([Option bytes](Option-bytes)).
 
+`tests/test_board_faults.py` provoque de vraies fautes (`-k f746`, `-k f072`, `-k n6`) : les démos
+`examples/faults` et `examples/terminal`, construites pour la carte (`make cartes`), y sont
+flashées (en RAM sur la N6), et la carte reçoit à la fin son firmware de test habituel.
+- Arrêt sur faute, après un reset, pour chaque faute de la démo : arrêt à l'entrée du
+  gestionnaire, cause, fonction, ligne et adresse. Par OpenOCD, dans les deux modes de la
+  ST-LINK : `hla_swd` (breakpoints) et `STLINK_DAP=1` (vector catch).
+- Faute dans une tâche FreeRTOS du firmware de test : cadre lu sur la PSP.
+- Vue Faute du GUI, atteinte par Break puis par l'arrêt sur faute.
+- Semihosting servi par OpenOCD (F746, F072), cible en marche : toutes les lignes, dans l'ordre.
+
 `tests/test_board_rtos.py` passe les démos RTOS sur carte, une par paramètre :
 
 ```bash

@@ -71,6 +71,7 @@ Elles équivalent à :
 - Profil : vue **Profil**, source « Auto » ou « Live », **Démarrer** cible en marche.
 - Le fichier SVD vient de STM32CubeIDE.
 - Plusieurs sondes branchées : `STLINK_SERIAL=<numéro de série>` choisit la bonne.
+- `STLINK_DAP=1` : accès direct au DAP au lieu du pilote HLA ; l'arrêt sur faute passe alors par le vector catch ([Fautes](Données-et-périphériques#fautes-vue-faute)).
 - La connexion se fait sous reset. Pour s'attacher à un cœur qui tourne sans le réinitialiser : `CONNECT_UNDER_RESET=0` et `--no-load`.
 
 ## Test sur carte
