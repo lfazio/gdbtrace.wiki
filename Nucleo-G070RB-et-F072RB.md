@@ -106,4 +106,4 @@ tools/fetch_riot.sh && make -C examples/riot BOARD=nucleo-f072rb
 xvfb-run -a .venv/bin/python -m pytest tests/test_board_rtos.py -k riot-f072 --boards=require
 ```
 
-Le test est prêt, pas encore passé ; à la fin, la carte reçoit de nouveau le firmware de `examples/nucleo-f072`.
+La première compilation pour une carte demande le réseau : RIOT télécharge les en-têtes CMSIS de la puce. Le test est passé (10 réussis ; celui du contexte FPU est ignoré, un Cortex-M0 n'en a pas) ; à la fin, la carte reçoit de nouveau le firmware de `examples/nucleo-f072`.
