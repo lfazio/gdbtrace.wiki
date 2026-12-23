@@ -96,3 +96,9 @@ configs/                configurations OpenOCD (.cfg) et de session (.yaml) : d�
 
 tkinter n'est pas thread-safe. Le lecteur gdb, la console et les actions longues tournent donc dans
 des threads qui passent par `EventPump.post()`, et la boucle tkinter exécute ces appels via `after()`.
+Après un arrêt, seules les vues à l'écran (onglet choisi, fenêtre flottante) sont rafraîchies tout
+de suite ; les autres le sont ensuite, une par appel de la pompe, qui rend la main à Tk entre deux.
+Tout rafraîchir d'un seul tenant figeait l'interface près d'une seconde sur la Nucleo-F446RE (vues
+RTOS, Pile, Trace, Source cachées) ; c'est désormais un quart de seconde au plus. Une vue cachée
+n'est pas rafraîchie si la cible est repartie entre-temps (l'arrêt suivant s'en charge), et attend
+la fin d'une programmation de la flash.
