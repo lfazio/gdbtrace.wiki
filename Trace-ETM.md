@@ -170,7 +170,9 @@ GdbTrace et OpenCSD identiques sur 194 127 événements. Deux constats sur cette
 premiers octets sortent avant que le formateur TPIU ne démarre (GdbTrace les ignore), et
 OpenCSD 1.4.1 ne compte pas l'élément spéculatif annoncé par Trace Info (SPEC=1) : il déborde
 à chaque synchronisation, GdbTrace non. L'ETMv4.5 d'un Cortex-M55 (STM32N6) est décodé aussi
-(section suivante). Cycle-accurate et horodatage : section « Analyse temporelle ».
+(section suivante), « branch future » (BF*) comprises : instructions ordinaires si l'ETM ne les
+trace pas (TRCIDR0.BF = 0, le M55 de la N6), points de passage et branche implicite sinon
+([Nucleo-N657X0-Q](Nucleo-N657X0-Q)). Cycle-accurate et horodatage : section « Analyse temporelle ».
 
 ### ETM par SWO (sans sonde de trace)
 

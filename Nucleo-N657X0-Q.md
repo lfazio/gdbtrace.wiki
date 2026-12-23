@@ -7,7 +7,7 @@ La Nucleo-N657X0-Q porte un STM32N6 : un Cortex-M55 (ARMv8.1-M, Helium) sans fla
 - port FreeRTOS ARM_CM55_NTZ (le cœur reste en état sécurisé) ;
 - cœur à 64 MHz, l'horloge HSI où le laisse la ROM de démarrage ;
 - image entière en AXISRAM2, à l'adresse d'un FSBL (0x34180400) ;
-- à chaque tick, des boucles à faible coût (WLS, DLS, LE) et du Helium (`lob.c`), pour que la trace en contienne ;
+- à chaque tick, des boucles à faible coût (WLS, DLS, LE), du Helium et des « branch future » écrites en assembleur (BF, BFCSEL, BFX, BFL : `lob.c`), pour que la trace en contienne ;
 - un tampon de 256 Ko pour l'ETR, réservé en AXISRAM1 (`__etr_buffer__`) ;
 - caches I et D de 32 Ko actifs dès le démarrage : la RAM de l'image en écriture immédiate (région de la MPU), sauf `cache_probe`, une ligne en écriture différée en AXISRAM1 (0x34050000), réécrite à chaque tick ([Caches](Caches)).
 
@@ -127,6 +127,15 @@ Helium appelées à chaque tick (`lob.c`).
   perdu ni erreur, et le nombre de tours de la boucle LE de `lob_count` relevé dans la trace
   suit le firmware (40, 41… 64, 1, 2…). L'ETM du M55 ne spécule pas (MAXSPEC 0, lu dans
   TRCIDR8).
+- **Branch future** (BF, BFL, BFX, BFLX, BFCSEL) : décodées par GdbTrace (point de branchement,
+  cible, appel). L'ETM du M55 de la N6 ne les trace pas (TRCIDR0.BF = 0) : ce sont des
+  instructions ordinaires, et le cœur exécute le branchement de repli placé au point de
+  branchement. Validé sur la carte avec `lob_branch_future` (assembleur : GCC n'en émet pas) :
+  chaque appel suit l'un de ses deux chemins (BFCSEL pris aux ticks pairs), alternés d'un tick à
+  l'autre, jamais les instructions sautées, et le résultat rendu suit la parité du tick. Un ETM
+  qui les trace (TRCIDR0.BF = 1, ETMv4.5) : le BF est un point de passage (E : branche armée), la
+  branche implicite un autre au point de branchement, désarmée par le paquet Branch Future
+  Flush ou un branchement pris (spécification IHI0064H) ; éprouvé sur des traces construites.
 
 **Filtre** (`--etm-filter`, `--etm-start`, `--etm-stop`) : l'ETM du M55 n'a pas de
 comparateurs d'adresse, mais ses « entrées comparateurs du cœur » sont ceux du DWT. Une plage
@@ -137,5 +146,5 @@ trace de données. Validé sur la carte : avec `--etm-filter worker_step`, seuls
 `worker_step` sont tracés, chacun en entier (23 instructions de plus à chaque appel, comme le
 veut le firmware). La seule entrée limite ne suffit pas : des appels y perdent leur début.
 
-Limites : la branche d'un BF* n'est pas suivie (les compilateurs n'en émettent pas). Le SWO capturé par l'ST-LINK intégré perd parfois un octet à 2 Mbit/s :
+Limites : le SWO capturé par l'ST-LINK intégré perd parfois un octet à 2 Mbit/s :
 le décodeur ITM le compte comme une erreur, sans décaler les ports.

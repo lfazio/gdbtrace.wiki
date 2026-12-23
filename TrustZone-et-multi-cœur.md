@@ -14,7 +14,8 @@ Cortex-M55 d'une [Nucleo-N657X0-Q](Nucleo-N657X0-Q)).
   puis démarre le monde non sécurisé (BLXNS) ;
 - `nonsecure.elf`, le monde non sécurisé : il appelle en boucle `secure_add`, fonction d'entrée
   du monde sécurisé, par son veneer (instruction SG en zone NSC), et un tour sur huit
-  `secure_visit`, qui rappelle le monde non sécurisé (`ns_callback`, NS → S → NS).
+  `secure_visit`, qui rappelle le monde non sécurisé (`ns_callback`, NS → S → NS) ; `ns_main`
+  appelle aussi `secure_add` par un pointeur (`blx r3`).
 
 ```bash
 make -C examples/tz-an505
@@ -89,8 +90,8 @@ avec son monde (colonne **Monde**) et les changements de monde annotés :
 ```
 #0 [S] 1000004a secure_add secure.c:43
 #1 [NS] 0020005a ns_step nonsecure.c:20  (appel depuis le monde non sécurisé (SG))
-#2 [NS] 0020008c ns_main nonsecure.c:28
-#3 [NS] 00200118 NS_Reset_Handler nonsecure.c:49
+#2 [NS] 00200092 ns_main nonsecure.c:32
+#3 [NS] 00200144 NS_Reset_Handler nonsecure.c:54
 #4 [NS] feffffff <signal handler called>   (retour vers le monde sécurisé (FNC_RETURN))
 #5 [S] 10000300 __gnu_cmse_nonsecure_call …  (appelant sécurisé (cadre FNC_RETURN à 0x380fff20))
 #6 [S] 10000212 start_nonsecure secure.c:90
@@ -157,8 +158,9 @@ Comment :
 - **Step** depuis le non sécurisé : les appels du reste de la ligne (`bl`) sont suivis dans le
   code des ELF à travers les stubs (`ldr.w pc, [pc]` et son littéral, `b.w`) jusqu'au veneer
   (`sg`, puis `b.w` vers `__acle_se_…`) ; un breakpoint masqué après le prologue de chaque
-  fonction d'entrée trouvée, puis le Step de gdb, qui s'arrête dessus. Un appel par registre
-  n'est pas suivi.
+  fonction d'entrée trouvée, puis le Step de gdb, qui s'arrête dessus. Appel par registre
+  (`blx rN`, pointeur de fonction) : un breakpoint masqué sur le `blx` ; arrivé là, le registre
+  dit si l'appel va à une fonction d'entrée, et le Step continue.
 - **Step.Over** et **Finish** : l'adresse de retour dans le sécurisé et le sp sécurisé au
   retour sont pris dans le cadre FNC_RETURN (comme pour la pile) ; Go jusqu'à elle (breakpoint
   masqué conditionné par `$sp`, pour un appel récursif), puis la fin de la ligne (Step.Over) ou,

@@ -64,7 +64,7 @@ Chaque jalon est d'abord validé sous QEMU. Il est ensuite passé sur chaque car
 | 19. Débogage de tous les jours | ✅ RTT, fautes (breakpoints ; vector catch en accès direct au DAP), semihosting d'OpenOCD | ✅ RTT par le relais, fautes (vector catch) | ✅ RTT, fautes (breakpoints ; vector catch en accès direct au DAP), semihosting d'OpenOCD | ✅ RTT, fautes (breakpoints ; vector catch en accès direct au DAP), semihosting d'OpenOCD | 🚧 |
 | 20. Analyse de trace avancée | ✅ compteurs du DWT | ✅ PMU | ✅ compteurs du DWT | — | — |
 | 22. Toutes les puces Cortex-M | ✅ tables ROM (sans CTI), MPU | ✅ tables ROM, MPU, flash XSPI par un `.stldr` | ✅ tables ROM, MPU, flash par le FLM du pack Keil | ✅ tables ROM (pas d'ETM, dit), pas de MPU | 🚧 |
-| 23. TrustZone | — | ✅ deux mondes (`examples/tz-n6`) : pile à travers les mondes, SAU, registres bancaires par DSCSR, SecureFault INVEP et AUVIOL, pas à pas sur CLRM et BLXNS | — | — | — |
+| 23. TrustZone | — | ✅ deux mondes (`examples/tz-n6`) : pile à travers les mondes, SAU, registres bancaires par DSCSR, SecureFault INVEP et AUVIOL, pas à pas sur CLRM et BLXNS, Step / Step.Over / Finish aux changements de monde | — | — | — |
 | 26. Trace sur disque | ✅ ETMv4 et ITM en trames TPIU (SWO) | ✅ ETM de l'ETR, ITM du SWO dans `FICHIER.itm` | ✅ ETMv3 (start/stop) et ITM par SWO | — | — |
 | 28. Caches | ✅ 4 Ko + 4 Ko ; la sonde voit le D-cache | ✅ 32 Ko + 32 Ko, lignes lues (sale, propre) ; la sonde voit le D-cache | — | — | — |
 | 28. Option bytes | ✅ lecture, écriture | — (OTP du BSEC) | ✅ lecture, écriture | ✅ lecture, écriture | 🚧 |
@@ -77,4 +77,5 @@ Les démos RTOS sur carte (29, 30) ne visent que la F446 (M4F, FPU) et la F072 (
 Ce qu'aucune carte de test n'a encore passé :
 - la MTB (9, 18) : le M0+ de la STM32G070 n'en a pas ;
 - le port de trace parallèle ;
+- un ETM qui trace les « branch future » (TRCIDR0.BF = 1) : le M55 de la N6 ne les trace pas ;
 - plusieurs cœurs et l'arrêt synchrone par CTI (23), la trace de deux cœurs par le funnel (28) : aucune carte de test n'a deux cœurs (STM32H7 à faire) ;
