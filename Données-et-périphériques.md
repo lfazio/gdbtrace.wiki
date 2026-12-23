@@ -99,7 +99,7 @@ Une écriture vers une adresse sans mémoire peut donner une faute **imprécise*
 
 Une faute dans une tâche d'un RTOS est analysée sur la pile de la tâche (PSP) ; le saut vers une adresse sans mémoire dit d'où venait l'appel.
 
-Démo : `examples/faults` (`make -C examples/faults`), un Cortex-M3 sous `mps2-an385` et un Cortex-M0 sous `microbit` ; écrire 1 à 8 dans `fault_kind` déclenche une faute différente. `make -C examples/faults cartes` la construit pour les Nucleo-F746ZG, F072RB et N657X0-Q (en RAM). Dans un script : `gdbtrace.fault()`.
+Démo : `examples/faults` (`make -C examples/faults`), un Cortex-M3 sous `mps2-an385` et un Cortex-M0 sous `microbit` ; écrire 1 à 8 dans `fault_kind` déclenche une faute différente. `make -C examples/faults cartes` la construit pour les Nucleo-F746ZG, F446RE, F072RB et N657X0-Q (en RAM). Dans un script : `gdbtrace.fault()`.
 
 ## Pour aller plus loin
 

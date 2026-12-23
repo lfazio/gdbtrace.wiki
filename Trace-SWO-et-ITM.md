@@ -20,7 +20,7 @@ La vue **Terminal** montre ce que le programme écrit, et une ligne lui envoie d
 
 - Le RTT lit le canal montant 0 et écrit le descendant 0 (la ligne d'envoi). Il faut écrire en marche pour avancer l'index de lecture : QEMU ne le sait pas par QMP, son RTT est donc lu aux arrêts seulement.
 - Un programme qui appelle le semihosting sans débogueur qui le traite s'arrête sur le BKPT : ne l'appeler que si le serveur le sert.
-- `examples/common/gdbtrace_rtt.c` est un bloc RTT minimal (1 Ko montant, 16 octets descendant) ; la démo FreeRTOS écrit par lui les lignes « consumer: commande N ». `examples/terminal` (QEMU ; `make -C examples/terminal cartes` pour les Nucleo-F746ZG et F072RB) écrit par les deux, et renvoie en écho ce qu'il reçoit par le RTT.
+- `examples/common/gdbtrace_rtt.c` est un bloc RTT minimal (1 Ko montant, 16 octets descendant) ; la démo FreeRTOS écrit par lui les lignes « consumer: commande N ». `examples/terminal` (QEMU ; `make -C examples/terminal cartes` pour les Nucleo-F746ZG, F446RE et F072RB) écrit par les deux, et renvoie en écho ce qu'il reçoit par le RTT.
 - Dans un script : `gdbtrace.terminal()` (texte arrivé depuis l'appel précédent), `gdbtrace.terminal_send("texte")`.
 
 ## Profil
