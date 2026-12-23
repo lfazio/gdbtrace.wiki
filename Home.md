@@ -17,7 +17,7 @@ GdbTrace est un débogueur pour microcontrôleurs Cortex-M (et RISC-V sous QEMU)
 | Prise en main | [Installation](Installation), [Démarrage rapide](Démarrage-rapide), [Lancer GdbTrace](Lancer-GdbTrace), [L'interface](Interface) |
 | Déboguer | [Breakpoints, Go.Till et Step.Change](Breakpoints), [Variables, mémoire, registres et périphériques](Données-et-périphériques), [RTOS et threads](RTOS-et-threads), [TrustZone et multi-cœur](TrustZone-et-multi-cœur), [Caches](Caches), [Option bytes](Option-bytes), [RISC-V](RISC-V) |
 | Trace et mesures | [Trace, profil et couverture](Trace-et-mesures), [Trace SWO et ITM](Trace-SWO-et-ITM), [Trace d'instructions ETM](Trace-ETM), [Trace MTB](Trace-MTB), [Retour arrière](Retour-arrière) |
-| Cartes | [Nucleo-F746ZG](Nucleo-F746ZG), [Nucleo-N657X0-Q (STM32N6)](Nucleo-N657X0-Q), [Nucleo-G070RB et F072RB](Nucleo-G070RB-et-F072RB), [Nucleo-F446RE](Nucleo-F446RE) |
+| Cartes | [Nucleo-F746ZG](Nucleo-F746ZG), [Nucleo-N657X0-Q (STM32N6)](Nucleo-N657X0-Q), [Nucleo-G070RB et F072RB](Nucleo-G070RB-et-F072RB), [Nucleo-F446RE](Nucleo-F446RE), [RP2350-Zero (deux Cortex-M33)](RP2350-Zero) |
 | Automatiser | [Console et scripts](Console-et-scripts), [Scripting Python](Scripting), [Serveur MCP](Serveur-MCP), [VS Code et DAP](VS-Code-et-DAP), [Intégration continue](Intégration-continue) |
 | Référence | [Référence des options](Référence-des-options), [Dépannage et limites](Dépannage-et-limites) |
 | Projet | [Jalons](Jalons), [Architecture](Architecture), [Tests](Tests) |

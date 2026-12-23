@@ -31,6 +31,7 @@ gdbtrace/
   trace/config.py       programmation ITM/DWT/TPIU (ou SWO CoreSight), commandes TPIU d'OpenOCD
   trace/chips.py        ce qui dépend de la puce : SWO, horloges de trace, funnel/ETF/ETR (STM32N6)
   trace/tmc.py          ETM écrit en RAM par l'ETR, lu en continu ou à l'arrêt
+  trace/rpfifo.py       RP2350 : FIFO de capture du TPIU vidée en RAM par le DMA, lue à l'arrêt
   trace/profile.py      profil statistique et échantillonneur de PC
   trace/manager.py      capture SWO/ETM d'une session (GUI et batch)
   trace/etm/etm3.py     décodeur de paquets ETMv3 (Cortex-M)
@@ -49,7 +50,7 @@ gdbtrace/
   core/mpu.py           régions de la MPU (ARMv7-M, ARMv8-M ; non sécurisée par l'alias)
   core/security.py      TrustZone : monde du cœur, SAU, pile à travers les deux mondes
   core/cores.py         plusieurs cœurs : processus du même serveur, autre serveur gdb
-  core/cti.py           arrêt synchrone des cœurs par les CTI
+  core/cti.py           arrêt synchrone des cœurs par les CTI (un canal par cœur)
   core/caches.py        caches L1 (M7, M55) : géométrie, maintenance, lignes du M55, cohérence de la sonde
   core/optionbytes.py   option bytes des STM32 (F0, G0, F4, F7) : lecture décodée, écriture des champs sûrs
   core/arch.py          architecture de l'ELF (ARM, RISC-V) ; CSR et causes de trap RISC-V

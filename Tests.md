@@ -108,6 +108,13 @@ flashées (en RAM sur la N6), et la carte reçoit à la fin son firmware de test
 - Vue Faute du GUI, atteinte par Break puis par l'arrêt sur faute.
 - Semihosting servi par OpenOCD (F746, F446, F072), cible en marche : toutes les lignes, dans l'ordre.
 
+`tests/test_board_rp2350.py` passe la **RP2350-Zero** (deux Cortex-M33, sonde debugprobe,
+OpenOCD de Raspberry Pi), en `--batch`, par `configs/rp2350-zero.yaml` : une session par cœur,
+arrêt synchrone par les CTI à chaque breakpoint du cœur 0, trace des deux cœurs par la FIFO de
+capture (sans erreur, la fin au breakpoint ; le flux du cœur 0 identique à OpenCSD), reset avec
+les deux cœurs relancés, puis un cœur seul avec l'ITM par la même FIFO
+(`tests/artifacts/board-rp2350.json` ; [RP2350-Zero](RP2350-Zero#test-sur-carte)).
+
 `tests/test_board_rtos.py` passe les démos RTOS sur carte, une par paramètre :
 
 ```bash

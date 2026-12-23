@@ -665,7 +665,8 @@ Avec `--core`, `cores()` liste les cœurs (nom, état, source) et `core(nom)` ch
 commandes suivantes, et la trace d'instructions que montrent `trace_list`, `calls`, `cov`,
 `timing`… (chaque cœur a la sienne, par son ID de trace derrière le funnel) ; `go_all()` et
 `halt_all()` visent tous les cœurs, `cti_sync()` programme l'arrêt synchrone par les CTI
-(matériel).
+(matériel, un canal par cœur ; `go_all()` quitte d'abord les breakpoints puis acquitte les
+demandes d'arrêt : [TrustZone et multi-cœur](TrustZone-et-multi-cœur#arrêt-synchrone-par-les-cti)).
 
 <!-- test: examples/multicore-an521/multicore.elf --machine mps2-an521 --core cpu0 --core cpu1=2 -->
 ```python

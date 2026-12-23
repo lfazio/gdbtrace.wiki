@@ -15,7 +15,7 @@ GdbTrace se lance par `python -m gdbtrace`, suivi de l'ELF à déboguer puis des
 | Cible | Option | Ce que fait GdbTrace |
 | --- | --- | --- |
 | QEMU | `--qemu` (défaut), `--machine` pour une autre carte | lance QEMU, y charge l'ELF, ouvre le canal QMP pour lire la mémoire en marche |
-| Sonde avec OpenOCD | `--openocd f1.cfg f2.cfg…` | lance OpenOCD avec ces fichiers `-f`, flashe l'ELF (sauf `--no-load`), utilise son port TCL pour la mémoire en marche |
+| Sonde avec OpenOCD | `--openocd f1.cfg f2.cfg…` | lance OpenOCD avec ces fichiers `-f`, flashe l'ELF (sauf `--no-load`), utilise son port TCL pour la mémoire en marche ; `--openocd-bin` : un autre exécutable (RP2350 : celui de Raspberry Pi) |
 | Sonde ST-LINK avec ST-LINK_gdbserver | `--stlink [SN]`, `--stlink-ap N`, `--ram-boot` | lance ST-LINK_gdbserver sur la sonde SN (à donner si plusieurs sondes sont branchées), sur le port d'accès N du cœur ; gdb passe par un relais de GdbTrace qui lit la mémoire en marche et fait le reset. `--ram-boot` : image exécutée en RAM ([Sur une Nucleo-N657X0-Q (STM32N6)](Nucleo-N657X0-Q)) |
 | Serveur gdb déjà lancé | `--remote hôte:port` | s'y connecte ; ajouter `--tcl hôte:port` si c'est un OpenOCD, pour la mémoire en marche |
 | Programme de l'hôte | `--native` (implicite pour un ELF non ARM) | gdb l'exécute et l'arrête au début de `main` ; `--args` et `--cwd` règlent ses arguments et son répertoire |
@@ -41,7 +41,7 @@ Une **configuration** décrit toute une session dans un fichier YAML : la cible,
 La boîte de dialogue a cinq onglets :
 
 - **Cible** : nom, chemin de l'ELF, SVD (un fichier, ou un nom seul cherché dans STM32CubeIDE), fréquence du cœur, programmer l'ELF à la connexion, vérifier, Go après la connexion.
-- **Serveur** : QEMU (machine), OpenOCD (fichiers `.cfg`, tâches RTOS d'OpenOCD), ST-LINK_gdbserver de STMicroelectronics (numéro de série, port d'accès, image en RAM), gdb pour un programme de l'hôte (arguments, répertoire), ou serveur déjà lancé (hôte:port, port TCL) ; l'exécutable gdb et le port.
+- **Serveur** : QEMU (machine), OpenOCD (fichiers `.cfg`, exécutable, tâches RTOS d'OpenOCD), ST-LINK_gdbserver de STMicroelectronics (numéro de série, port d'accès, image en RAM), gdb pour un programme de l'hôte (arguments, répertoire), ou serveur déjà lancé (hôte:port, port TCL) ; l'exécutable gdb et le port.
 - **OS** : Aucun, FreeRTOS, RIOT, ThreadX, Zephyr ou Pthread ; « Détecter dans l'ELF » le déduit des symboles.
 - **Trace** : SWO/ITM, ETM (sortie, stall, cycle-accurate, tampon de l'ETR), variables tracées, filtre ETM, simulation QEMU, MTB.
 - **Script et couverture** : le script à exécuter après la connexion, les couvertures à fusionner au départ, les fichiers de couverture écrits à la fin du script.

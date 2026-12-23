@@ -8,6 +8,7 @@
 | `--machine M` | machine QEMU (`mps2-an385` par défaut pour un ELF ARM, `virt` pour un ELF RISC-V ([RISC-V](RISC-V)) ; `microbit` (Cortex-M0), `mps2-an386` (Cortex-M4F), `mps2-an500` (Cortex-M7), `mps2-an505` (TrustZone), `mps2-an521` (deux cœurs), `mps3-an547`…) |
 | `--qemu-load ELF` | QEMU : autre image chargée avec l'ELF (`-device loader`, rechargée à chaque reset) : image non sécurisée, bootloader… ; répétable |
 | `--openocd CFG…` | lancer OpenOCD avec ces fichiers `-f` |
+| `--openocd-bin CHEMIN` | avec `--openocd` : l'exécutable d'OpenOCD (défaut : `openocd` du PATH) ; RP2350 : celui de Raspberry Pi ([RP2350-Zero](RP2350-Zero)) |
 | `--stlink [SN]` | lancer ST-LINK_gdbserver sur la sonde de numéro de série SN (à donner si plusieurs sondes sont branchées) |
 | `--stlink-ap N` | avec `--stlink` : port d'accès du cœur (STM32N6 : 1) |
 | `--ram-boot` | avec `--stlink` : image exécutée en RAM (reset système, chargement, sp et pc pris dans sa table des vecteurs) |
@@ -131,7 +132,7 @@ trace:
 | `cible` | `elf`, `svd`, `pack`, `device`, `cpu-hz`, `programmer` (`true`, ou le chemin d'une image HEX, S-record, binaire), `verifier`, `go`, `break-on-fault`, `add-symbols` (liste), `flash-loader` (liste), `flash-ram`, `coeurs` (liste de `NOM[=SOURCE][,ELF]`) | l'ELF, `--svd`, `--pack`, `--device`, `--cpu-hz`, `--program`, `--no-verify` (si `false`), `--go`, `--break-on-fault`, `--add-symbols`, `--flash-loader`, `--flash-ram`, `--core` |
 | `serveur` | `type` : `qemu`, `openocd`, `stlink`, `gdb`, `remote` | `--qemu`, `--openocd`, `--stlink`, `--native`, `--remote` |
 | `serveur`, QEMU | `machine`, `qemu-load` (liste) | `--machine`, `--qemu-load` |
-| `serveur`, OpenOCD | `openocd` (liste de `.cfg`), `rtos` | `--openocd CFG…`, `--rtos` |
+| `serveur`, OpenOCD | `openocd` (liste de `.cfg`), `openocd-bin`, `rtos` | `--openocd CFG…`, `--openocd-bin`, `--rtos` |
 | `serveur`, ST-LINK | `stlink` (numéro de série), `stlink-ap`, `ram-boot` | `--stlink SN`, `--stlink-ap`, `--ram-boot` |
 | `serveur`, programme de l'hôte | `args`, `cwd`, `pid`, `non-stop` | `--native --args`, `--cwd`, `--pid` (sans `--native`), `--non-stop` |
 | `serveur`, déjà lancé | `remote`, `tcl` ; programme de l'hôte servi par gdbserver : `remote-exec`, `args`, `cwd`, `non-stop` | `--remote`, `--tcl`, `--remote-exec`, `--args`, `--cwd`, `--non-stop` |

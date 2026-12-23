@@ -27,6 +27,7 @@
 - [Nucleo-N657X0-Q](Nucleo-N657X0-Q)
 - [Nucleo-G070RB, F072RB](Nucleo-G070RB-et-F072RB)
 - [Nucleo-F446RE](Nucleo-F446RE)
+- [RP2350-Zero (deux M33)](RP2350-Zero)
 
 **Automatiser**
 - [Console et scripts](Console-et-scripts)

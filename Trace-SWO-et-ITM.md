@@ -4,6 +4,7 @@ La capture vient de trois sources :
 
 - **OpenOCD** : `--swo-config --cpu-hz N` programme ITM, DWT et TPIU, configure le TPIU d'OpenOCD et se connecte à son port. Ajouter `--swo-hz` pour le débit et `--swo-port` pour le port TCP.
 - **ST-LINK_gdbserver** : `--stlink --swo-config --cpu-hz N` lance le serveur avec sa capture SWO, programme ITM, DWT et la sortie SWO de la puce, et se connecte au flux servi par le serveur.
+- **RP2350** (pas de broche SWO) : `--swo-config` fait passer l'ITM par la FIFO de capture du TPIU, vidée en RAM par le DMA et lue à chaque arrêt, sans paquets de synchronisation (ils font déborder la FIFO) ; avec la trace des deux cœurs, l'ITM n'est pas capturé, et c'est dit ([RP2350-Zero](RP2350-Zero#trace--la-fifo-de-capture)).
 - **un serveur SWO en TCP** (Orbuculum, J-Link) : `--swo hôte:port`.
 - **un fichier** de capture brute : `--swo-file`, avec `--swo-formatter` si le formateur TPIU était actif.
 

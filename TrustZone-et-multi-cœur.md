@@ -201,7 +201,12 @@ make -C examples/multicore-an521
     --core cpu0 --core cpu1=2
 # STM32H7 à deux cœurs, OpenOCD sur 3333 (M7) et 3334 (M4) :
 .venv/bin/python -m gdbtrace cm7.elf --openocd board.cfg --core cm7 --core cm4=127.0.0.1:3334,cm4.elf
+# RP2350 (deux Cortex-M33), OpenOCD de Raspberry Pi sur 3333 et 3334 :
+.venv/bin/python -m gdbtrace --config configs/rp2350-zero.yaml
 ```
+
+Sur carte : la [RP2350-Zero](RP2350-Zero), deux Cortex-M33 servis par OpenOCD chacun sur son
+port.
 
 ### Comment ils se pilotent
 
@@ -226,9 +231,13 @@ donne un par cœur : **2** pour le cœur de la session, puis **3, 4…** dans l'
 `--core`. Le déformateur sépare les flux et chaque ID va au décodeur de son cœur, dans son
 propre fil ; le dernier élément de chacun est validé à l'arrêt.
 
-- **Sur matériel** (ETM par le TPIU : SWO formaté, port parallèle) : l'ETM d'un cœur servi par
-  un autre serveur gdb est programmé par sa propre session, avec son ID, sans toucher au TPIU
-  (que programme le cœur de la session).
+- **Sur matériel** (ETM par le TPIU : SWO formaté, port parallèle, FIFO de capture de la
+  RP2350) : l'ETM d'un cœur servi par un autre serveur gdb est programmé par sa propre session,
+  avec son ID, sans toucher au TPIU (que programme le cœur de la session). Sur la RP2350, les
+  deux flux arrivent dans le même anneau en RAM, lu à chaque arrêt ; l'ETM d'un cœur encore en
+  marche à la lecture (sans arrêt croisé) est coupé là, et sa trace porte un trou.
+  Validé sur la [RP2350-Zero](RP2350-Zero) : les deux flux sans erreur, celui du cœur 0 identique
+  à OpenCSD.
 - **Sous QEMU** (`--etm-sim`, cœurs d'un même serveur) : QEMU tourne en `-accel
   tcg,…,thread=single`, pour que son journal ne mêle pas les instructions des CPU ; le chemin
   de chaque CPU est encodé à part, puis les flux sont entrelacés en trames TPIU et séparés par
@@ -244,15 +253,33 @@ propre fil ; le dernier élément de chacun est validé à l'arrêt.
 # cœur cpu1 : trace d'instructions, ID 3 (CPU 1 de QEMU)
 ```
 
-Rien n'est encore validé sur une vraie puce à deux cœurs (STM32H7 à faire).
+Sur une RP2350, le funnel ne prend que deux entrées sans faire déborder la FIFO de capture :
+avec la trace des deux cœurs, l'ITM est laissé de côté ([RP2350-Zero](RP2350-Zero#trace--la-fifo-de-capture)).
 
 ### Arrêt synchrone par les CTI
 
 Par gdb, l'arrêt des autres cœurs est logiciel : ils exécutent encore des milliers
-d'instructions. `gdbtrace.cti_sync()` programme les CTI (Cross Trigger Interface) trouvés dans
-les tables ROM : l'arrêt d'un cœur passe par le canal 0 et devient une demande d'arrêt pour les
-autres, à quelques cycles près ; la demande est acquittée avant chaque reprise. Prêt pour une
-STM32H7, pas encore passé sur carte ; QEMU n'a pas de CTI (`cti_sync` le dit).
+d'instructions. `gdbtrace.cti_sync()` (cœurs arrêtés) programme les CTI (Cross Trigger
+Interface) trouvés dans les tables ROM : l'arrêt d'un cœur devient une demande d'arrêt pour les
+autres, à quelques cycles près.
+
+- **Un canal par cœur** (quatre au plus) : le cœur k émet son arrêt sur le canal k, et reçoit
+  ceux des autres canaux. Avec un seul canal partagé, un cœur se redemandait l'arrêt à lui-même.
+- **Demande verrouillée** : sur le CTI, la demande d'arrêt reste posée jusqu'à son acquittement
+  (CTIINTACK), et un cœur dont la demande est posée ne fait même pas un pas. Go de tous les
+  cœurs : d'abord, chaque cœur arrêté sur un breakpoint fait un pas pour le quitter (sinon
+  l'impulsion du pas de gdb arrêterait les autres), puis toutes les demandes sont acquittées,
+  puis les cœurs repartent. Le serveur ne doit rien acquitter lui-même à une reprise (un
+  événement `resume-start` d'OpenOCD effacerait l'arrêt demandé par un cœur reparti juste
+  avant).
+- **Arrêt d'un seul cœur** (Go d'un seul cœur, breakpoint à condition, arrêt interne) : un arrêt
+  que GdbTrace n'a pas demandé et que seul le CTI explique (aucun autre cœur vraiment arrêté
+  dans les 0,3 s) est acquitté, et le cœur repart sans rien montrer.
+- Les CTI gardent leur programmation à un reset système ; ils sont désarmés à la déconnexion,
+  et ceux qu'une session précédente aurait laissés armés le sont à la connexion.
+
+Validé sur la [RP2350-Zero](RP2350-Zero) (deux Cortex-M33, OpenOCD) : à chaque breakpoint
+d'un cœur, l'autre est arrêté avec lui. QEMU n'a pas de CTI (`cti_sync` le dit).
 
 ### En script et par le MCP
 
