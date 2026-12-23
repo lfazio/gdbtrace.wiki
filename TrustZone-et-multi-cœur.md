@@ -1,6 +1,7 @@
 Cœurs ARMv8-M à extension de sécurité (TrustZone : Cortex-M23, M33, M35P, M55, M85) et puces à
 plusieurs cœurs. Démos sous QEMU, sans matériel : `examples/tz-an505` (deux mondes) et
-`examples/multicore-an521` (deux Cortex-M33).
+`examples/multicore-an521` (deux Cortex-M33) ; sur carte : `examples/tz-n6` (deux mondes sur le
+Cortex-M55 d'une [Nucleo-N657X0-Q](Nucleo-N657X0-Q)).
 
 ## TrustZone
 
@@ -26,6 +27,36 @@ reset) ; `--add-symbols ELF` en donne les symboles à gdb. Dans une configuratio
 
 `ns_fault_kind` à 1 (écrit après l'arrivée dans `ns_main`) fait appeler au monde non sécurisé
 une adresse sécurisée qui n'est pas une entrée : SecureFault INVEP.
+
+### La démo sur carte (STM32N6)
+
+`examples/tz-n6` fait de même sur le Cortex-M55 d'une Nucleo-N657X0-Q, chargé en RAM par
+ST-LINK_gdbserver. Le monde sécurisé (`tz-n6.elf`) porte l'image non sécurisée (`nonsecure.elf`,
+à 0x24100000) ; il :
+
+1. rend non sécurisés les 512 premiers Ko de l'AXISRAM2 par son pare-feu, RISAF3 (au reset, toute
+   la mémoire est sécurisée) ;
+2. coupe **toutes** les régions du SAU : la ROM de démarrage en laisse cinq actives, et une
+   adresse couverte par deux régions est sécurisée (la pile non sécurisée faisait une faute à
+   son premier `push`) ;
+3. déclare au SAU les veneers (NSC), la RAM non sécurisée et les périphériques ;
+4. pose VTOR_NS et la pile non sécurisée, puis démarre le monde non sécurisé (BLXNS).
+
+Le non sécurisé appelle en boucle `secure_add` et, tous les huit tours, `secure_visit`, qui le
+rappelle (`ns_callback` : NS → S → NS). `ns_fault_kind` : 1 appelle une adresse sécurisée qui
+n'est pas une entrée (INVEP), 2 lit la mémoire sécurisée (AUVIOL, adresse dans SFAR).
+
+L'édition de liens se fait en deux temps, comme dans un vrai projet : le monde sécurisé seul
+donne la bibliothèque d'import des veneers (`--out-implib`), liée au non sécurisé ; le monde
+sécurisé, refait avec l'image non sécurisée, garde les mêmes adresses de veneers
+(`--in-implib`, vérifié par le Makefile). En une seule édition, GNU ld fait pointer les appels
+du non sécurisé sur la fonction elle-même, pas sur son veneer : SecureFault INVEP au premier
+appel.
+
+```bash
+make -C examples/tz-n6
+.venv/bin/python -m gdbtrace --config configs/nucleo-n657x0-q-tz.yaml --stlink SN
+```
 
 ### État du cœur
 
@@ -70,20 +101,52 @@ arrêté, avec le pointeur de pile de l'autre monde, demande la pile à gdb, pui
 registres. L'appelant sécurisé d'un appel BLXNS est pris dans le cadre FNC_RETURN, en haut de la
 pile sécurisée. Arrêté dans le non sécurisé, QEMU refuse au débogueur la mémoire sécurisée :
 GdbTrace la lit par le moniteur de QEMU (espace physique), et ne donne que le premier cadre
-sécurisé.
+sécurisé ; ST-LINK_gdbserver la lit, la pile est donnée en entier.
+
+- **ARMv8.1-M** (M55, M85) : GCC n'appelle pas le non sécurisé par `__gnu_cmse_nonsecure_call`
+  mais par une séquence en ligne (`stmdb sp!, {r4-r11}`, `sub sp, #n`, `vlstm`, `clrm`,
+  `blxns`), sans information de déroulement : GdbTrace la reconnaît avant l'adresse de retour
+  et reprend r4-r11 de l'appelant dans la pile sécurisée.
+- **Gestionnaire sécurisé qui a interrompu le non sécurisé** (SecureFault) : le cadre
+  FNC_RETURN est au MSP_S de l'entrée du gestionnaire, pas au MSP_S courant (le gestionnaire a
+  empilé ses registres).
+- Une adresse de retour lue dans la pile sécurisée doit être dans le code des ELF de la session
+  et suivre un BLXNS ; sinon la pile s'arrête là, en le disant (« cadre FNC_RETURN
+  introuvable »). Sur une STM32N6, une lecture par la sonde à une adresse sans mémoire a bloqué
+  le port d'accès du cœur jusqu'à une coupure de l'alimentation.
 
 ### SAU, MPU, fautes
 
 - **Vue Système, onglet SAU** : SAU_CTRL (activé, ALLNS), nombre de régions, chaque région
-  (début, fin, NS ou NSC). Le SAU ne se lit que depuis le monde sécurisé. Sous QEMU 8.2, le
+  (début, fin, NS ou NSC ; « — » pour la taille d'une région coupée sans bornes). La sonde
+  accède au SCS dans l'état courant du cœur : arrêté dans le non sécurisé, GdbTrace choisit le
+  banc sécurisé par DSCSR.SBRSEL (remis ensuite) et lit le SAU (N6) ; si le serveur n'écrit pas
+  DSCSR (QEMU), le SAU est lu à 0 depuis le non sécurisé, et c'est dit. Sous QEMU 8.2, le
   débogueur ne peut pas choisir la région (SAU_RNR) : seule celle que le firmware a choisie en
   dernier est décodée, la note le dit ; QEMU 11 l'accepte, toutes les régions le sont.
 - **Vue Système, onglet MPU** : la MPU du monde courant ; la case **MPU non sécurisée** la lit
-  par l'alias du SCS (0xE002ED90) depuis le monde sécurisé.
+  par le banc non sécurisé (DSCSR.SBRSEL), ou par l'alias du SCS (0xE002ED90) depuis le monde
+  sécurisé quand DSCSR ne s'écrit pas (QEMU). La sonde de la N6 lit cet alias à 0 dans les deux
+  états : sans DSCSR, la MPU et le CFSR non sécurisés y seraient vides.
 - **Vue Faute** : SFSR et SFAR décodés (SecureFault : INVEP, INVIS, INVER, AUVIOL, INVTRAN…),
-  CFSR du monde non sécurisé par l'alias (`CFSR_NS`), monde du cœur ; le cadre empilé est lu
+  CFSR du monde non sécurisé (`CFSR_NS`, banc non sécurisé), monde du cœur ; le cadre empilé est lu
   sur la pile du monde interrompu (EXC_RETURN.S : `MSP_NS` pour une SecureFault venue du non
   sécurisé). INVEP : le PC empilé est l'adresse appelée, l'appelant est donné.
+
+### Pas à pas
+
+Le pas à pas traverse la séquence d'appel du non sécurisé (CLRM, BLXNS) et revient par
+FNC_RETURN. Il est fait par le serveur : ST-LINK_gdbserver le sait faire sans l'annoncer, et
+gdb pas à pas alors en logiciel, d'après son propre décodeur, qui lit CLRM (ARMv8.1-M) comme un
+LDM qui charge le pc ; le cœur partait et ne s'arrêtait plus. Le relais de GdbTrace l'annonce
+(voir [Nucleo-N657X0-Q](Nucleo-N657X0-Q)).
+
+Ce que fait gdb aux changements de monde, sous QEMU comme sur carte :
+
+- **Step** sur l'appel d'une fonction d'entrée sécurisée l'enjambe (le veneer n'a pas de
+  ligne) : mettre un breakpoint dans la fonction sécurisée ;
+- **Step.Over** sur un appel du non sécurisé depuis le sécurisé s'arrête dans la fonction non
+  sécurisée appelée (gdb ne la relie pas à l'appelant, derrière FNC_RETURN).
 
 ### En script
 

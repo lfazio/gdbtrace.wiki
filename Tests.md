@@ -76,7 +76,8 @@ Sur chaque carte, la session éprouve aussi les mesures et la puce (`extra`, `te
 - les tables ROM CoreSight et la MPU relue en entier (vue Système) ;
 - les compteurs du DWT (F746, F446) ou de la PMU (N6) ;
 - sur la N6, le monde sécurisé du M55 dans la vue Registres, si ST-LINK_gdbserver expose les
-  registres bancaires ;
+  registres bancaires ; les deux mondes par `tests/test_board_trustzone.py` (démo
+  `examples/tz-n6` : pile, SAU, registres bancaires par DSCSR, SecureFault, pas à pas) ;
 - sur la F746, la F446 et la N6, la trace enregistrée sur disque (`--trace-record`, en
   `--batch`) : flux complet et index, relu, la trace vue en direct ; une page du milieu,
   décodée depuis un point de reprise, est celle du décodage depuis le début ;

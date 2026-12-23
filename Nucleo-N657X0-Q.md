@@ -57,6 +57,8 @@ Il vérifie en plus le décodage des boucles LE : le nombre de tours relevé dan
 
 Il mesure aussi le chrono (`DWT_CYCCNT`) et les compteurs de la PMU, lit le RTT en marche par le relais, relève les tables ROM CoreSight (ETMv4, CTI, PMU) et la MPU ARMv8-M, et vérifie que le M55 tourne dans le monde sécurisé (vue Registres ; ignoré si ST-LINK_gdbserver n'expose pas les registres bancaires). Avec STM32CubeProgrammer, il programme 64 Ko de la flash XSPI par son chargeur externe (`MX25UM51245G_STM32N6570-NUCLEO.stldr`), les relit et les efface ; sans lui, ce test est ignoré.
 
+`tests/test_board_trustzone.py` charge la démo à deux mondes `examples/tz-n6` (configuration `configs/nucleo-n657x0-q-tz.yaml`, voir [TrustZone et multi-cœur](TrustZone-et-multi-cœur)) et vérifie : l'état de sécurité dans les deux mondes ; la pile à travers les deux mondes (fonction d'entrée appelée par le non sécurisé, non sécurisé appelé par le sécurisé, rappel NS → S → NS) jusqu'au `main` sécurisé ; le SAU lu depuis les deux états ; VTOR_NS lu par DSCSR.SBRSEL égal à celui que relit le firmware ; la mémoire non sécurisée lue et écrite à travers RISAF3 ; les SecureFault INVEP et AUVIOL (cause, adresse, cadre sur la pile non sécurisée) ; le pas à pas sur CLRM puis BLXNS ; les vues Registres, Pile et Système ; puis la session habituelle, firmware de test rechargé.
+
 La carte est trouvée seule : sonde ST-LINK dans `/sys`, puis identité de la puce lue par ST-LINK_gdbserver. `GDBTRACE_N6_SERIAL` impose la sonde.
 
 ## Pour aller plus loin
@@ -75,7 +77,14 @@ s'y connecte pas directement mais à un **relais RSP** de GdbTrace (`core/rsp_re
   reprise. Le relais se détache, se reconnecte et rejoue la poignée de main de gdb, qui ne voit
   rien ;
 - le texte que le serveur envoie hors d'une marche (« Target is not responding ») est retiré :
-  gdb le prendrait pour la réponse à sa requête.
+  gdb le prendrait pour la réponse à sa requête ;
+- **pas à pas matériel** : le serveur fait le pas à pas mais ne l'annonce pas (ni
+  `vContSupported+`, ni l'action `S`) ; gdb pas à pas alors en logiciel, un breakpoint sur
+  l'instruction suivante d'après son propre décodeur, qui ne connaît pas toutes les
+  instructions de l'ARMv8.1-M (CLRM, lu comme un LDM qui charge le pc : le cœur part et ne
+  s'arrête plus). Le relais ajoute ces annonces et retire le `OK` que le serveur envoie à un
+  `vCont` avant son paquet d'arrêt (une requête du relais en marche l'aurait pris pour sa
+  réponse). Les pas sont aussi plus rapides (la suite de la carte : 235 s au lieu de 297).
 
 Le **STM32N6** n'a pas de flash interne. En démarrage de développement (JP2 en 2-3), la ROM ne
 charge rien. `--ram-boot` fait ce que fait l'IDE : reset système, la ROM tourne un instant,

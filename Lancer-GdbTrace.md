@@ -202,7 +202,8 @@ trace: {swo-config: true, var-trace: [produced:write]}   # options de trace, san
   remplace celui de la configuration). Ex. `--config configs/nucleo-n657x0-q.yaml --stlink SN`.
 - **Exemples** (`configs/`) : `qemu-demo.yaml`, `qemu-freertos.yaml`, `native-pthreads.yaml`, et
   les sessions des cinq cartes de test (`nucleo-f746zg.yaml`, `nucleo-n657x0-q.yaml`,
-  `nucleo-g070rb.yaml`, `nucleo-f072rb.yaml`, `nucleo-f446re.yaml`), et celles des démos RTOS
+  `nucleo-g070rb.yaml`, `nucleo-f072rb.yaml`, `nucleo-f446re.yaml`), la démo TrustZone de la N6
+  (`nucleo-n657x0-q-tz.yaml`), et celles des démos RTOS
   sur carte, par OpenOCD avec `rtos: auto` (`nucleo-f446re-riot.yaml`, `nucleo-f446re-threadx.yaml`,
   `nucleo-f446re-zephyr.yaml`, `nucleo-f072rb-riot.yaml`).
 - Dans un script, `gdbtrace.config` donne la configuration courante (lecture seule).
