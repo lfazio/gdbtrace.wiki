@@ -13,7 +13,8 @@ Cortex-M55 d'une [Nucleo-N657X0-Q](Nucleo-N657X0-Q)).
   des SSRAM (MPC), déclare au SAU le code et la RAM non sécurisés et la zone NSC des veneers,
   puis démarre le monde non sécurisé (BLXNS) ;
 - `nonsecure.elf`, le monde non sécurisé : il appelle en boucle `secure_add`, fonction d'entrée
-  du monde sécurisé, par son veneer (instruction SG en zone NSC).
+  du monde sécurisé, par son veneer (instruction SG en zone NSC), et un tour sur huit
+  `secure_visit`, qui rappelle le monde non sécurisé (`ns_callback`, NS → S → NS).
 
 ```bash
 make -C examples/tz-an505
@@ -87,13 +88,13 @@ avec son monde (colonne **Monde**) et les changements de monde annotés :
 
 ```
 #0 [S] 1000004a secure_add secure.c:43
-#1 [NS] 0020005a ns_step nonsecure.c:16  (appel depuis le monde non sécurisé (SG))
-#2 [NS] 00200074 ns_main nonsecure.c:22
-#3 [NS] 002000e4 NS_Reset_Handler nonsecure.c:38
+#1 [NS] 0020005a ns_step nonsecure.c:20  (appel depuis le monde non sécurisé (SG))
+#2 [NS] 0020008c ns_main nonsecure.c:28
+#3 [NS] 00200118 NS_Reset_Handler nonsecure.c:49
 #4 [NS] feffffff <signal handler called>   (retour vers le monde sécurisé (FNC_RETURN))
-#5 [S] 100002a8 __gnu_cmse_nonsecure_call …  (appelant sécurisé (cadre FNC_RETURN à 0x380fff20))
-#6 [S] 100001ba start_nonsecure secure.c:78
-#7 [S] 100001f8 main secure.c:83
+#5 [S] 10000300 __gnu_cmse_nonsecure_call …  (appelant sécurisé (cadre FNC_RETURN à 0x380fff20))
+#6 [S] 10000212 start_nonsecure secure.c:90
+#7 [S] 10000250 main secure.c:95
 ```
 
 Pour dérouler l'autre côté, GdbTrace écrit dans le cœur les registres du cadre où gdb s'est
@@ -141,12 +142,32 @@ gdb pas à pas alors en logiciel, d'après son propre décodeur, qui lit CLRM (A
 LDM qui charge le pc ; le cœur partait et ne s'arrêtait plus. Le relais de GdbTrace l'annonce
 (voir [Nucleo-N657X0-Q](Nucleo-N657X0-Q)).
 
-Ce que fait gdb aux changements de monde, sous QEMU comme sur carte :
+Aux changements de monde, gdb seul se trompe (sous QEMU comme sur carte) ; GdbTrace fait ces
+pas lui-même, chacun une seule reprise vue de l'extérieur (vues, scripts, MCP, DAP) :
 
-- **Step** sur l'appel d'une fonction d'entrée sécurisée l'enjambe (le veneer n'a pas de
-  ligne) : mettre un breakpoint dans la fonction sécurisée ;
-- **Step.Over** sur un appel du non sécurisé depuis le sécurisé s'arrête dans la fonction non
-  sécurisée appelée (gdb ne la relie pas à l'appelant, derrière FNC_RETURN).
+| Pas | gdb seul | GdbTrace |
+|---|---|---|
+| **Step** sur l'appel d'une fonction d'entrée, depuis le non sécurisé | l'enjambe (stub de l'éditeur de liens et veneer sans ligne) | s'arrête après son prologue |
+| **Step** sur un appel du non sécurisé, depuis le sécurisé | s'arrête dans `__gnu_cmse_nonsecure_call` (ARMv8.0-M) ou à la première adresse de la fonction (BLXNS en ligne) | s'arrête après le prologue de la fonction non sécurisée |
+| **Step.Over** sur un appel BLXNS en ligne (ARMv8.1-M) | s'arrête dans la fonction non sécurisée appelée | passe l'appel, s'arrête à la ligne suivante |
+| **Finish** dans une fonction non sécurisée appelée par le sécurisé | QEMU : « Cannot find the caller frame » ; sur carte, la cible repart sans fin | revient dans l'appelant sécurisé |
+
+Comment :
+
+- **Step** depuis le non sécurisé : les appels du reste de la ligne (`bl`) sont suivis dans le
+  code des ELF à travers les stubs (`ldr.w pc, [pc]` et son littéral, `b.w`) jusqu'au veneer
+  (`sg`, puis `b.w` vers `__acle_se_…`) ; un breakpoint masqué après le prologue de chaque
+  fonction d'entrée trouvée, puis le Step de gdb, qui s'arrête dessus. Un appel par registre
+  n'est pas suivi.
+- **Step.Over** et **Finish** : l'adresse de retour dans le sécurisé et le sp sécurisé au
+  retour sont pris dans le cadre FNC_RETURN (comme pour la pile) ; Go jusqu'à elle (breakpoint
+  masqué conditionné par `$sp`, pour un appel récursif), puis la fin de la ligne (Step.Over) ou,
+  dans `__gnu_cmse_nonsecure_call`, le Finish de gdb vers l'appelant. Le retour d'un BLXNS en
+  ligne est au milieu de la ligne de l'appel : Finish s'y arrête, comme après tout appel. Cadre
+  FNC_RETURN illisible : Finish refusé, en le disant (jamais celui de gdb, qui ne reviendrait pas).
+- Un breakpoint de l'utilisateur rencontré en route arrête le pas, là où il est.
+- Seulement si le code des ELF de la session change de monde (veneers SG, ou une instruction
+  BLXNS) : sinon Step et Step.Over sont ceux de gdb, sans requête de plus.
 
 ### En script
 

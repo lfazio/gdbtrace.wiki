@@ -647,6 +647,20 @@ assert [w.world for w in frames][:2] == ["NS", "NS"] and frames[-1].world == "S"
 assert not gdbtrace.sau().readable             # le SAU ne se lit que depuis le sécurisé
 ```
 
+`step()`, `over()` et `out()` traversent les changements de monde là où gdb seul se trompe :
+Step dans une fonction d'entrée sécurisée, Step.Over d'un appel BLXNS, Go.Return depuis une
+fonction non sécurisée appelée par le sécurisé.
+
+<!-- test: examples/tz-an505/secure.elf --machine mps2-an505 --qemu-load examples/tz-an505/nonsecure.elf --add-symbols examples/tz-an505/nonsecure.elf -->
+```python
+gdbtrace.break_("nonsecure.c:20")              # ns_result = secure_add(…) dans ns_step
+gdbtrace.go(); gdbtrace.wait()
+gdbtrace.step()                                # dans secure_add, après son prologue
+assert gdbtrace.security().label == "S"
+gdbtrace.out()                                 # retour dans ns_step
+assert gdbtrace.security().label == "NS"
+```
+
 Avec `--core`, `cores()` liste les cœurs (nom, état, source) et `core(nom)` choisit celui des
 commandes suivantes, et la trace d'instructions que montrent `trace_list`, `calls`, `cov`,
 `timing`… (chaque cœur a la sienne, par son ID de trace derrière le funnel) ; `go_all()` et
