@@ -114,9 +114,13 @@ Limites mesurées sur deux RP2350-Zero câblées par fils :
 | --- | --- | --- |
 | 24 MHz | 12 MHz | 1 et 2 bits : chaque exécution décodée sans erreur, identique à OpenCSD |
 | 30 MHz | 15 MHz | 2 bits : idem ; sessions fiables |
+| 30 MHz | 15 MHz | 4 bits : décodé sans erreur, identique à OpenCSD ; mais environ une session sur deux perd des exécutions ou ne se connecte plus (écritures SWD en échec quand TRACEDATA2-3 battent) |
+| 24 MHz | 12 MHz | 4 bits : pas mieux (trois sessions sur trois touchées) |
 | 36 MHz | 18 MHz | calibrage réussi, mais le SWD perturbé par le port : arrêts et écritures de l'ETM en échec |
 
-Le programme PIO de la sonde (150 MHz) borne l'alignement sur les synchros à un TRACECLK d'environ 21 MHz (calcul : le SWD lâche avant, avec ces fils) ; au-delà, il faudrait une logique câblée (FPGA). 4 bits : pas encore passé sur carte. Un anneau qui a tourné garde la fin de l'exécution, début perdu et dit.
+Le programme PIO de la sonde (150 MHz) borne l'alignement sur les synchros à un TRACECLK d'environ 21 MHz (calcul : le SWD lâche avant, avec ces fils) ; au-delà, il faudrait une logique câblée (FPGA). Un anneau qui a tourné garde la fin de l'exécution, début perdu et dit.
+
+En 4 bits, c'est le câblage qui limite, pas le débit : ni un SWD ralenti (2 MHz au lieu de 5) ni une cible plus lente n'y changent rien, alors qu'en 2 bits, sur les mêmes fils, chaque session est propre. Les deux fils de données de plus couplent dans ceux du SWD ; les pads sont déjà au plus faible (2 mA, front lent). Avec des fils volants : `--etm-width 2`. Pour 4 bits, soigner le câblage : un fil de masse entre le faisceau de trace et le SWD (ou SWCLK et SWDIO chacun avec une masse), fils SWD courts et loin de TRACEDATA2-3, au besoin des résistances série de 33 à 47 Ω côté cible. Avec ces fils, le SWD à 5 MHz rate aussi environ une lecture sur cent port au repos (aucune à 2 MHz).
 
 ## Test sur carte
 
