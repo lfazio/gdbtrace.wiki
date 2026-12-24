@@ -275,8 +275,16 @@ autres, à quelques cycles près.
 - **Arrêt d'un seul cœur** (Go d'un seul cœur, breakpoint à condition, arrêt interne) : un arrêt
   que GdbTrace n'a pas demandé et que seul le CTI explique (aucun autre cœur vraiment arrêté
   dans les 0,3 s) est acquitté, et le cœur repart sans rien montrer.
+- **Break de tous les cœurs** : seul le premier cœur est interrompu, les autres sont arrêtés par
+  leur CTI (un cœur encore en marche après une seconde est interrompu lui aussi). Interrompre un
+  cœur que son CTI vient d'arrêter, avant que le serveur l'ait vu, l'arrêtait de nouveau à sa
+  reprise suivante (OpenOCD sur la RP2350) : deux arrêts que chaque cœur prenait pour l'arrêt
+  interne de l'autre.
 - Les CTI gardent leur programmation à un reset système ; ils sont désarmés à la déconnexion,
-  et ceux qu'une session précédente aurait laissés armés le sont à la connexion.
+  et ceux qu'une session précédente aurait laissés armés le sont à la connexion. En fin de
+  session, ceux de tous les cœurs le sont ensemble, avant de les déconnecter (la déconnexion
+  d'un cœur l'arrête ; armé, son CTI arrêterait les autres) ; avec `--go`, tous les cœurs
+  repartent et restent en marche.
 
 Validé sur la [RP2350-Zero](RP2350-Zero) (deux Cortex-M33, OpenOCD) : à chaque breakpoint
 d'un cœur, l'autre est arrêté avec lui. QEMU n'a pas de CTI (`cti_sync` le dit).
