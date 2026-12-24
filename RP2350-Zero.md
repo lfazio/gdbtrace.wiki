@@ -9,11 +9,11 @@ La RP2350-Zero porte une RP2350 de Raspberry Pi : deux Cortex-M33 (ARMv8-M Mainl
 | Configuration OpenOCD | `configs/rp2350-zero.cfg` (OpenOCD de Raspberry Pi) |
 | SVD | `RP2350.svd` du Pico SDK |
 | Firmware d'exemple | `examples/rp2350` |
-| Configuration de session | `configs/rp2350-zero.yaml` |
+| Configuration de session | `configs/rp2350-zero.yaml` ; port de trace par la sonde : `configs/rp2350-zero-probe.yaml` |
 
 ## La sonde
 
-Le firmware debugprobe se construit pour la RP2350-Zero avec la configuration `board_rp2350_zero_config.h` (un fork de debugprobe, branche `feature/rp2350-zero`) : SWCLK sur GP2, SWDIO sur GP3, UART sur GP4/GP5, GP7 à GP11 laissés à une future capture du port de trace parallèle. La RP2350-Zero ne sort pas la broche RUN : le reset passe par le SWD.
+Le firmware debugprobe se construit pour la RP2350-Zero avec la configuration `board_rp2350_zero_config.h` (un fork de debugprobe, branche `feature/rp2350-zero`) : SWCLK sur GP2, SWDIO sur GP3, UART sur GP4/GP5. La branche `feature/tpiu-capture` y ajoute la capture du port de trace parallèle sur GP7 à GP11 ([plus bas](#trace--le-port-parallèle-capturé-par-la-sonde)) ; sans elle, ces broches restent libres. La RP2350-Zero ne sort pas la broche RUN : le reset passe par le SWD.
 
 Câblage, de la sonde vers la cible :
 
@@ -23,7 +23,7 @@ Câblage, de la sonde vers la cible :
 | GP3 | SWDIO |
 | GND | GND |
 | 5V | 5V (la cible est alimentée par la sonde) |
-| GP7 à GP11 | GP1 à GP5 : TRACECLK, TRACEDATA0-3 (pas encore utilisés) |
+| GP7 à GP11 | GP1 à GP5 : TRACECLK, TRACEDATA0-3 (port de trace, branche `feature/tpiu-capture`) |
 
 Cible alimentée par la sonde : ne pas brancher en plus son USB.
 
@@ -42,7 +42,10 @@ Reset : « reset halt » puis une reprise, ce que fait GdbTrace. « reset run »
 ```bash
 tools/fetch_pico_sdk.sh          # Pico SDK et picotool dans .cache (chaîne Debian : picolibc, libstdc++-arm-none-eabi)
 make -C examples/rp2350          # CLK_KHZ=… pour une autre horloge système
+make -C examples/rp2350 probe    # rp2350-30mhz.elf : à 30 MHz, pour le port de trace capturé par la sonde
 ```
+
+`make probe` construit dans son propre répertoire (`build-30mhz`) : `rp2350.elf`, à 150 MHz, reste celui des autres sessions.
 
 ## Lancer GdbTrace sur la carte
 
@@ -82,6 +85,39 @@ Le temps des tâches passe par le journal en RAM `gdbtrace_task_log` (lu en marc
 
 Une exécution qui suit un reset (ou une programmation) n'a pas de trace : le runtime du Pico SDK remet le DMA à zéro au démarrage. GdbTrace le voit (canal effacé) et le dit (« exécution sans trace ») ; la programmation de la capture est refaite à la reprise suivante.
 
+## Trace : le port parallèle capturé par la sonde
+
+Le TPIU sort aussi la trace sur le port parallèle de la puce : TRACECLK sur GP1 (horloge système / 2, données sur les deux fronts), TRACEDATA0-3 sur GP2 à GP5, sans broche TRACECTL. Le firmware de la sonde de la branche `feature/tpiu-capture` le capture (un automate PIO échantillonne les deux fronts, le DMA range les mots dans un anneau de 256 Ko) et le sert sur une interface USB à part, à côté de CMSIS-DAP. `--etm-port probe` prend ce chemin :
+
+```bash
+.venv/bin/python -m gdbtrace --config configs/rp2350-zero-probe.yaml
+```
+
+Elle équivaut à :
+
+```bash
+.venv/bin/python -m gdbtrace examples/rp2350/rp2350-30mhz.elf --program \
+    --openocd configs/rp2350-zero.cfg --openocd-bin .cache/openocd-rp/bin/openocd \
+    --cpu-hz 30000000 --os freertos --svd .cache/pico-sdk/src/rp2350/hardware_regs/RP2350.svd \
+    --etm-config --etm-port probe --etm-width 4
+```
+
+- `--etm-width 1|2|4` : la largeur du port câblé (TRACEDATA0 seul, 0-1, ou 0-3) ; `--trace-probe SÉRIE` : la sonde qui capture, si plusieurs sont branchées (par défaut, la seule qui a l'interface de capture). pyusb est nécessaire (`pip install -e '.[probe]'`).
+- Le formateur du TPIU passe en mode continu : sans TRACECTL, le repos du port n'est reconnaissable qu'à ses synchros. La sonde s'aligne sur elles et jette les mots de repos ; les demi-synchros que le TPIU glisse aussi au milieu des trames sont retirées par GdbTrace.
+- Calibrage : à la connexion, GdbTrace fait émettre au port un motif connu et choisit le délai d'échantillonnage de la sonde. Cible dans la ROM de démarrage (après une programmation) : le firmware n'a pas encore réglé son horloge ni ses broches, le calibrage attend la première reprise après son démarrage. Cette exécution-là n'a pas de trace, et c'est dit. Un reset qui remet les broches (le Pico SDK le fait au démarrage) est vu à la reprise : calibrage refait.
+- ETM du cœur 0 seul, lu à chaque arrêt : funnel limité à lui, l'anneau de 256 Ko de la sonde garde la fin de l'exécution.
+- Les broches du port ne sont menées que pendant une capture : rendues à l'arrêt et à la déconnexion, à 2 mA et en front lent. Avec des fils volants, le port qui bat perturbe le SWD voisin (lectures fausses, connexions refusées).
+
+Limites mesurées sur deux RP2350-Zero câblées par fils :
+
+| Horloge de la cible | TRACECLK | Résultat |
+| --- | --- | --- |
+| 24 MHz | 12 MHz | 1 et 2 bits : chaque exécution décodée sans erreur, identique à OpenCSD |
+| 30 MHz | 15 MHz | 2 bits : idem ; sessions fiables |
+| 36 MHz | 18 MHz | calibrage réussi, mais le SWD perturbé par le port : arrêts et écritures de l'ETM en échec |
+
+Le programme PIO de la sonde (150 MHz) borne l'alignement sur les synchros à un TRACECLK d'environ 21 MHz (calcul : le SWD lâche avant, avec ces fils) ; au-delà, il faudrait une logique câblée (FPGA). 4 bits : pas encore passé sur carte. Un anneau qui a tourné garde la fin de l'exécution, début perdu et dit.
+
 ## Test sur carte
 
 `tests/test_board_rp2350.py`, en `--batch`, par la session de `configs/rp2350-zero.yaml` (firmware construit par le test et programmé à la connexion) :
@@ -91,10 +127,12 @@ Une exécution qui suit un reset (ou une programmation) n'a pas de trace : le ru
 3. la trace des deux cœurs par la FIFO : chaque flux décodé sans erreur, celui du cœur 0 finit juste avant le breakpoint, celui du cœur 1 dans sa boucle ; la première exécution, qui suit la programmation, sans trace et dite ; aucun débordement de la FIFO ;
 4. le flux du cœur 0 décodé aussi par OpenCSD (si `.cache/opencsd`) : même chemin, instruction par instruction ;
 5. reset, puis Go de tous les cœurs : les deux cœurs repartent (cœur 1 lancé, compteur qui avance, ticks de FreeRTOS) ;
-6. un cœur seul : ITM et ETM du cœur 0 par la FIFO (deux entrées du funnel), sans débordement, port 31 de l'ITM décodé, temps des tâches par le journal en RAM.
+6. un cœur seul : ITM et ETM du cœur 0 par la FIFO (deux entrées du funnel), sans débordement, port 31 de l'ITM décodé, temps des tâches par le journal en RAM ;
+7. (`-k probe`) le port de trace capturé par la sonde, par la session de `configs/rp2350-zero-probe.yaml` (démo à 30 MHz construite par le test) : la première exécution part de la ROM de démarrage (sans trace, dite) ; les suivantes décodées sans erreur jusqu'au breakpoint, sonde jamais débordée, broches rendues cible arrêtée ; le flux du cœur 0 décodé aussi par OpenCSD : même chemin ; le firmware habituel (150 MHz) remis ensuite. Ignoré sans pyusb ou sans l'interface de capture sur la sonde ; `GDBTRACE_PROBE_WIDTH` : largeur câblée (4 par défaut).
 
 La carte est trouvée seule : sonde debugprobe dans `/sys` (2e8a:000c), puis SYSINFO.CHIP_ID lu par OpenOCD. `GDBTRACE_RP2350_SERIAL` impose la sonde. Relevé : `tests/artifacts/board-rp2350.json`. Rien n'est écrit dans l'OTP.
 
 ```bash
 .venv/bin/python -m pytest tests/test_board_rp2350.py --boards=require
+GDBTRACE_PROBE_WIDTH=2 .venv/bin/python -m pytest tests/test_board_rp2350.py -k probe --boards=require
 ```

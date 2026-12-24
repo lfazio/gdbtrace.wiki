@@ -64,10 +64,11 @@
 | `--trace H:P`, `--trace-file F` | flux TPIU formaté en TCP, ou rejoué depuis un fichier ; une capture enregistrée par `--trace-record` (son index `F.idx` dit sa source : SWO, TPIU, ETR) est relue avec couverture et timing de toute la trace, et Trace.List paginée |
 | `--trace-record F` | enregistrer la capture (SWO, TPIU, ETR) sur disque : flux brut en continu, index horodaté `F.idx` ([Trace et mesures](Trace-et-mesures)) |
 | `--etm-config` | programmer l'ETM et sa sortie (TPIU, ou ETR) à la connexion |
-| `--etm-port parallel\|swo\|etr` | sortie de l'ETM : port parallèle, broche SWO, ou tampon en RAM écrit par l'ETR (STM32N6) |
+| `--etm-port parallel\|swo\|etr\|probe` | sortie de l'ETM : port parallèle, broche SWO, tampon en RAM écrit par l'ETR (STM32N6 ; FIFO de capture sur une RP2350), ou port de trace d'une RP2350 capturé par une sonde debugprobe ([RP2350-Zero](RP2350-Zero#trace--le-port-parallèle-capturé-par-la-sonde)) |
+| `--trace-probe SÉRIE` | avec `--etm-port probe` : numéro de série USB de la sonde qui capture le port (défaut : la seule branchée) |
 | `--etr-buffer ADRESSE:TAILLE` | avec `--etm-port etr` : tampon de l'ETR (défaut : le symbole `__etr_buffer__` du firmware) |
 | `--etr-at-stop` | avec `--etm-port etr` : lire le tampon seulement à l'arrêt (par défaut : en continu, sauf en cycle-accurate) |
-| `--etm-width 1\|2\|4` | largeur du port parallèle |
+| `--etm-width 1\|2\|4` | largeur du port parallèle (aussi avec `--etm-port probe`) |
 | `--etm-stall` | ralentir le cœur plutôt que perdre de la trace |
 | `--etm-cycle-accurate` | durées mesurées (environ 8 fois plus de trace en ETMv3, 3 fois en ETMv4) |
 | `--etm-timestamps` | horodatage de la trace ETMv4 (compteur de temps global de la puce) |

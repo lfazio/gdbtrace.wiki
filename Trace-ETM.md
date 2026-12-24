@@ -6,6 +6,7 @@
 | Broche SWO | `--etm-config --etm-port swo --cpu-hz N`, ou **Trace › ETM par SWO…** | une sonde de débogage (ST-Link) avec OpenOCD ; faible débit |
 | Port de trace parallèle | `--etm-config [--etm-width 4] [--stm32]` puis `--trace hôte:port` | une sonde de trace et une carte qui sort TRACECLK et TRACED0-3 |
 | Tampon en RAM (ETR) | `--etm-config --etm-port etr`, ou **Trace › ETM par l'ETR** | STM32N6 : la puce écrit la trace en RAM, GdbTrace la lit en continu ([Sur une Nucleo-N657X0-Q (STM32N6)](Nucleo-N657X0-Q)) ; RP2350 : FIFO de capture du TPIU vidée en RAM par le DMA, lue à chaque arrêt, les deux cœurs ([RP2350-Zero](RP2350-Zero)) |
+| Port de la RP2350 par une sonde debugprobe | `--etm-config --etm-port probe` | une seconde RP2350-Zero capture le port de trace parallèle (1, 2 ou 4 bits), lu à chaque arrêt, cœur 0 ; horloge de la cible limitée ([RP2350-Zero](RP2350-Zero#trace--le-port-parallèle-capturé-par-la-sonde)) |
 | Fichier | `--trace-file` | rejouer une capture |
 
 GdbTrace lit la version de l'ETM sur la cible : ETMv3 pour un M3/M4, ETMv4 pour un M7 ou un M55. `--etm-stall` ralentit le cœur plutôt que de perdre de la trace quand la FIFO de l'ETM déborde ; il est indispensable par SWO sur un cœur rapide. Une option que l'ETM n'a pas (cycle-accurate sur un ETM-M4) est signalée à la programmation. Un ETMv3 par SWO, sans filtre, peut affamer l'ITM : [Sur une Nucleo-F446RE (STM32F446)](Nucleo-F446RE).

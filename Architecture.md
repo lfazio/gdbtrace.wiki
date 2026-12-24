@@ -32,6 +32,7 @@ gdbtrace/
   trace/chips.py        ce qui dépend de la puce : SWO, horloges de trace, funnel/ETF/ETR (STM32N6)
   trace/tmc.py          ETM écrit en RAM par l'ETR, lu en continu ou à l'arrêt
   trace/rpfifo.py       RP2350 : FIFO de capture du TPIU vidée en RAM par le DMA, lue à l'arrêt
+  trace/rpprobe.py      RP2350 : port de trace parallèle capturé par une sonde debugprobe (USB), calibrage
   trace/profile.py      profil statistique et échantillonneur de PC
   trace/manager.py      capture SWO/ETM d'une session (GUI et batch)
   trace/etm/etm3.py     décodeur de paquets ETMv3 (Cortex-M)

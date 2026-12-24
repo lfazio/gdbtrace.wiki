@@ -113,7 +113,11 @@ OpenOCD de Raspberry Pi), en `--batch`, par `configs/rp2350-zero.yaml` : une ses
 arrêt synchrone par les CTI à chaque breakpoint du cœur 0, trace des deux cœurs par la FIFO de
 capture (sans erreur, la fin au breakpoint ; le flux du cœur 0 identique à OpenCSD), reset avec
 les deux cœurs relancés, puis un cœur seul avec l'ITM par la même FIFO
-(`tests/artifacts/board-rp2350.json` ; [RP2350-Zero](RP2350-Zero#test-sur-carte)).
+(`tests/artifacts/board-rp2350.json` ; [RP2350-Zero](RP2350-Zero#test-sur-carte)). Avec `-k probe`, le
+port de trace parallèle capturé par la sonde (firmware de la branche `feature/tpiu-capture`, démo à
+30 MHz de `configs/rp2350-zero-probe.yaml`) : exécutions décodées sans erreur jusqu'au breakpoint,
+identiques à OpenCSD, broches rendues à l'arrêt, firmware habituel remis ensuite
+(`GDBTRACE_PROBE_WIDTH` : largeur câblée ; ignoré sans pyusb ni interface de capture).
 
 `tests/test_board_rtos.py` passe les démos RTOS sur carte, une par paramètre :
 
