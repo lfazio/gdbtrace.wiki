@@ -18,7 +18,7 @@ Elle s'active quand un RTOS est lié dans l'ELF ; `--os` (ou la clé `os` d'une 
 - **Clic droit** : Suivre cette tâche, Revenir au cœur, Contexte dans une fenêtre (registres et pile d'appels de la tâche, sans toucher aux autres vues), Go jusqu'à sa reprise, Breakpoint, cette tâche seulement….
 - **En marche** : la vue se rafraîchit par le canal mémoire. Une lecture faite pendant un changement de contexte est détectée et relancée.
 
-Contexte des tâches, éprouvé sous QEMU : FreeRTOS (Cortex-M0, M3, M4F), ThreadX et Zephyr (M3, M4F), RIOT (M0 ; contexte FPU sur une mémoire synthétique) ; FreeRTOS aussi sur les cartes de test (M0, M4F, M7, M55). Ports FreeRTOS : ARM_CM3, ARM_CM4F, ARM_CM7, ARM_CM55_NTZ et ARM_CM0 ; depuis V11.3, le port ARM_CM0 range sur la pile EXC_RETURN, puis r4-r11 : GdbTrace reconnaît ce cadre (symbole `vRestoreContextOfFirstTask` sur un Cortex-M0/M0+).
+Contexte des tâches, éprouvé sous QEMU : FreeRTOS (Cortex-M0, M3, M4F), ThreadX et Zephyr (M3, M4F), RIOT (M0 ; contexte FPU sur une mémoire synthétique) ; FreeRTOS aussi sur les cartes de test (M0, M4F, M7, M55). Ports FreeRTOS : ARM_CM3, ARM_CM4F, ARM_CM7, ARM_CM0, et les ports ARMv8-M sans TrustZone (ARM_CM33_NTZ, ARM_CM55_NTZ) ; depuis V11.3, le port ARM_CM0 range sur la pile EXC_RETURN, puis r4-r11, et les ports ARMv8-M PSPLIM, EXC_RETURN, r4-r11, puis s16-s31 pour une tâche à contexte FPU : GdbTrace reconnaît ces cadres (symbole `vRestoreContextOfFirstTask`, d'après le cœur : Cortex-M0/M0+ ou ARMv8-M). Avant, le contexte d'une tâche suspendue d'un port ARMv8-M (N6, RP2350) était lu comme celui d'ARM_CM3, donc faux.
 
 ## Suivre une tâche
 
@@ -103,7 +103,7 @@ La fonction donne chaque changement de deux façons. La mesure du temps vient de
 | **ITM** : le TCB sur le port 31, horodaté par l'ITM | une capture SWO tourne | `--swo-config`, ou Trace › ETM par SWO… ; inerte tant que le débogueur n'a pas activé l'ITM |
 | **Journal en RAM** : l'anneau `gdbtrace_task_log` (256 entrées, 2 Ko), écrit par `gdbtrace_task_log_write` (`examples/common/gdbtrace_task_log.c`), horodaté en cycles d'après SysTick et le compte des ticks | pas de capture SWO, et sur un Cortex-M0/M0+ (pas d'ITM) | un canal mémoire en marche (OpenOCD, QEMU) : la vue lit les nouvelles entrées pendant la marche, puis la fin à l'arrêt |
 
-Par le journal en RAM, le temps net est le temps brut : pas de trace des exceptions. Si l'anneau se remplit entre deux lectures (sonde lente, changements très fréquents), les plus vieilles entrées sont perdues, et la vue le dit.
+Par le journal en RAM, le temps net est le temps brut : pas de trace des exceptions. Si l'anneau se remplit entre deux lectures (sonde lente, changements très fréquents), les plus vieilles entrées sont perdues, et la vue le dit. La RAM survit au reset et à la programmation : après l'un ou l'autre, l'anneau encore en RAM est celui de l'exécution précédente, et ses blocs de contrôle n'en sont plus (une programmation peut passer l'image par un tampon en RAM) ; GdbTrace l'oublie et attend que le firmware le remette à zéro au démarrage. Les noms des tâches sont relus quand l'anneau repart.
 
 Les démos des autres RTOS écrivent le même journal, par le même `gdbtrace_task_log_write`, depuis le crochet de leur noyau :
 

@@ -216,7 +216,11 @@ port.
   cœur choisi le reste.
 - **Cœurs d'autres serveurs** : ni QEMU ni OpenOCD n'ont le mode non-stop qu'exigerait un seul
   gdb pour deux connexions ; chaque cœur a sa session gdb. Go, Break et les pas visent le cœur
-  choisi ; Run › **Go (tous les cœurs)** et **Break (tous les cœurs)** les visent tous.
+  choisi ; Run › **Go (tous les cœurs)** et **Break (tous les cœurs)** les visent tous. Un cœur
+  que le firmware d'un autre remet à zéro (RP2350 : `multicore_launch_core1`) repart sans que
+  son serveur le dise à son gdb : GdbTrace le voit à DHCSR (débogage actif, cœur en marche),
+  avant chaque reprise et après chaque arrêt du cœur de la session, et relance sa session pour
+  qu'elle le montre en marche (dit).
 - **Interface** : le sélecteur **Cœur** de la barre d'état (avec l'état de chaque cœur) choisit
   le cœur que montrent les vues (registres, pile, source, variables, mémoire).
 - **Trace** : chaque cœur a sa trace d'instructions (section suivante) ; l'ITM, la MTB, le
@@ -255,6 +259,9 @@ propre fil ; le dernier élément de chacun est validé à l'arrêt.
 
 Sur une RP2350, le funnel ne prend que deux entrées sans faire déborder la FIFO de capture :
 avec la trace des deux cœurs, l'ITM est laissé de côté ([RP2350-Zero](RP2350-Zero#trace--la-fifo-de-capture)).
+Un autre cœur qui tourne sans arrêt croisé (Go du cœur affiché seul, CTI non armés) reste hors
+du funnel pendant l'exécution : il ne s'arrêtera pas avec le cœur de la session, et sa trace
+recouvrirait la sienne dans l'anneau ; c'est dit.
 
 ### Arrêt synchrone par les CTI
 

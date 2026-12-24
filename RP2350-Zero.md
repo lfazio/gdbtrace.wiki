@@ -47,6 +47,8 @@ make -C examples/rp2350 probe    # rp2350-30mhz.elf : à 30 MHz, pour le port de
 
 `make probe` construit dans son propre répertoire (`build-30mhz`) : `rp2350.elf`, à 150 MHz, reste celui des autres sessions.
 
+`make -C examples/rp2350` construit aussi, par le Pico SDK, les démos des fautes et du terminal des cartes Nucleo : `faults-rp2350.elf` (`examples/faults`, adresse sans mémoire 0x30000000, un gestionnaire par faute aux noms de la table du SDK, `isr_hardfault`…) et `terminal-rp2350.elf` (`examples/terminal`, semihosting et RTT).
+
 ## Lancer GdbTrace sur la carte
 
 ```bash
@@ -68,6 +70,23 @@ Le sélecteur **Cœur** de la barre d'état choisit le cœur que montrent les vu
 ```python
 gdbtrace.cti_sync()       # « arrêt synchrone par CTI (un canal par cœur) — cœur 0 : 0xe0042000 ; cpu1 : 0xe0042000 »
 ```
+
+### Le Cortex-M33 dans les vues
+
+Éprouvé sur la carte, par la session de `configs/rp2350-zero.yaml` (vues du GUI relevées) et les démos :
+
+- **RTOS** : FreeRTOS du cœur 0 par son port ARMv8-M (ARM_CM33_NTZ) : contexte d'une tâche suspendue lu dans son cadre (PSPLIM, EXC_RETURN, r4-r11, puis s16-s31 si elle a un contexte FPU), pile déroulée, tâche suivie ; temps des tâches par le journal en RAM, lu en marche.
+- **Registres et sécurité** : le Pico SDK tourne en **sécurisé** : barre d'état « S », registres bancaires Sécurisé / Non sécurisé, pile en PSP_S ; SAU lu (8 régions, la ROM de démarrage en garde une non sécurisée) ([TrustZone et multi-cœur](TrustZone-et-multi-cœur)).
+- **Système** : tables ROM du M33 (SCS, DWT, FPB, ITM, ETMv4, CTI ; le TPIU est celui de la puce, hors de la table du cœur), MPU ARMv8-M Mainline (8 régions).
+- **Mesures** : chrono par `DWT_CYCCNT`, compteurs du DWT, profil en marche par `DWT_PCSR`, RTT lu et acquitté en marche par OpenOCD, trace de données du DWT (Var.TRACE) par l'ITM de la FIFO de capture (session d'un cœur).
+- **Fautes** (`faults-rp2350.elf`) : vue Faute et arrêt sur faute par le vector catch (OpenOCD et CMSIS-DAP : DEMCR tenu), mêmes causes que sur un Cortex-M7, sauf l'écriture à une adresse sans mémoire : BusFault **précise** sur le M33 (PRECISERR, BFAR), imprécise sur le M7 et le M4. Semihosting servi par OpenOCD (`terminal-rp2350.elf`).
+
+### Go du cœur affiché seul
+
+Go et Break visent le cœur affiché. Sans `cti_sync()`, l'autre cœur ne s'arrête pas avec lui, et deux choses sont dites :
+
+- Le firmware du cœur 0 lance le cœur 1 par `multicore_launch_core1`, qui le **remet à zéro** (PSM) : la demande d'arrêt du débogueur part avec, et OpenOCD ne le dit pas au gdb du cœur 1, qui le montre arrêté alors qu'il tourne. GdbTrace le voit (DHCSR lu par la sonde : débogage actif, cœur en marche), relance sa session pour qu'elle le montre en marche, et le dit : « cœur cpu1 relancé hors de sa session (remis à zéro par le firmware) ».
+- Trace par la FIFO de capture : un cœur qui tourne sans arrêt croisé est laissé hors du funnel pendant l'exécution ; sa boucle (12,5 Mo/s) remplirait l'anneau de 32 Ko, qui ne garderait rien du cœur arrêté. C'est dit (« cpu1 en marche sans arrêt croisé : hors du funnel pendant cette exécution ») ; Go et Break de tous les cœurs, ou `cti_sync()`, tracent les deux.
 
 ## Trace : la FIFO de capture
 
@@ -117,6 +136,7 @@ Limites mesurées sur deux RP2350-Zero câblées par fils :
 | 30 MHz | 15 MHz | 4 bits : décodé sans erreur, identique à OpenCSD ; mais environ une session sur deux perd des exécutions ou ne se connecte plus (écritures SWD en échec quand TRACEDATA2-3 battent) |
 | 24 MHz | 12 MHz | 4 bits : pas mieux (trois sessions sur trois touchées) |
 | 36 MHz | 18 MHz | calibrage réussi, mais le SWD perturbé par le port : arrêts et écritures de l'ETM en échec |
+| 30 MHz | 15 MHz | mesuré de nouveau plus tard, mêmes fils : 1 bit aussi, environ une session sur deux en échec (écriture SWD refusée, Go qui ne revient pas) ; même taux avec la version précédente de GdbTrace |
 
 Le programme PIO de la sonde (150 MHz) borne l'alignement sur les synchros à un TRACECLK d'environ 21 MHz (calcul : le SWD lâche avant, avec ces fils) ; au-delà, il faudrait une logique câblée (FPGA). Un anneau qui a tourné garde la fin de l'exécution, début perdu et dit.
 
@@ -131,8 +151,12 @@ En 4 bits, c'est le câblage qui limite, pas le débit : ni un SWD ralenti (2 MH
 3. la trace des deux cœurs par la FIFO : chaque flux décodé sans erreur, celui du cœur 0 finit juste avant le breakpoint, celui du cœur 1 dans sa boucle ; la première exécution, qui suit la programmation, sans trace et dite ; aucun débordement de la FIFO ;
 4. le flux du cœur 0 décodé aussi par OpenCSD (si `.cache/opencsd`) : même chemin, instruction par instruction ;
 5. reset, puis Go de tous les cœurs : les deux cœurs repartent (cœur 1 lancé, compteur qui avance, ticks de FreeRTOS) ;
-6. un cœur seul : ITM et ETM du cœur 0 par la FIFO (deux entrées du funnel), sans débordement, port 31 de l'ITM décodé, temps des tâches par le journal en RAM ;
+6. un cœur seul : ITM et ETM du cœur 0 par la FIFO (deux entrées du funnel), sans débordement, port 31 de l'ITM décodé, temps des tâches par le journal en RAM ; trace de données de `produced` (Var.TRACE, comparateur du DWT ARMv8-M) : chaque écriture du producteur, la dernière égale à la RAM ;
 7. (`-k probe`) le port de trace capturé par la sonde, par la session de `configs/rp2350-zero-probe.yaml` (démo à 30 MHz construite par le test) : la première exécution part de la ROM de démarrage (sans trace, dite) ; les suivantes décodées sans erreur jusqu'au breakpoint, sonde jamais débordée, broches rendues cible arrêtée ; le flux du cœur 0 décodé aussi par OpenCSD : même chemin ; le firmware habituel (150 MHz) remis ensuite. Ignoré sans pyusb ou sans l'interface de capture sur la sonde ; `GDBTRACE_PROBE_WIDTH` : largeur câblée (4 par défaut).
+
+Puis (`-k gui`, sous `xvfb-run`) la session GUI de `configs/rp2350-zero.yaml`, par le vrai point d'entrée, toutes les vues relevées (`tests/artifacts/board-rp2350-gui.json`) : console, réactivité, source, registres du M33 (FPU, bancs sécurisé et non sécurisé), pile (monde « S »), Watch à l'arrêt et en marche, tâches et piles FreeRTOS, périphériques du SVD, vue Faute, profil par `DWT_PCSR`, temps des tâches (noms des tâches à chaque phase), trace du cœur 0 par la FIFO (cœur 1 relancé hors de sa session et hors du funnel, dit), timing, couverture, chrono, compteurs, RTT, tables ROM et MPU, état de sécurité et SAU, suivi d'une tâche.
+
+Les démos des fautes et du terminal passent par `tests/test_board_faults.py -k rp2350` (vraies fautes, vue Faute, vector catch, semihosting d'OpenOCD ; firmware habituel remis ensuite).
 
 La carte est trouvée seule : sonde debugprobe dans `/sys` (2e8a:000c), puis SYSINFO.CHIP_ID lu par OpenOCD. `GDBTRACE_RP2350_SERIAL` impose la sonde. Relevé : `tests/artifacts/board-rp2350.json`. Rien n'est écrit dans l'OTP.
 

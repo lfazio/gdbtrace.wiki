@@ -98,9 +98,11 @@ Sur chaque carte, la session éprouve aussi les mesures et la puce (`extra`, `te
   (`DATA0` du F0, sinon `nRST_STDBY`), le vérifie après rechargement, puis remet l'ancienne
   valeur ([Option bytes](Option-bytes)).
 
-`tests/test_board_faults.py` provoque de vraies fautes (`-k f746`, `-k f446`, `-k f072`, `-k n6`) : les démos
-`examples/faults` et `examples/terminal`, construites pour la carte (`make cartes`), y sont
-flashées (en RAM sur la N6), et la carte reçoit à la fin son firmware de test habituel.
+`tests/test_board_faults.py` provoque de vraies fautes (`-k f746`, `-k f446`, `-k f072`, `-k n6`,
+`-k rp2350`) : les démos `examples/faults` et `examples/terminal`, construites pour la carte
+(`make cartes` ; par le Pico SDK dans `examples/rp2350` pour la RP2350), y sont flashées (en RAM
+sur la N6), et la carte reçoit à la fin son firmware de test habituel. Sonde CMSIS-DAP de la
+RP2350 : un seul mode, vector catch.
 - Arrêt sur faute, après un reset, pour chaque faute de la démo : arrêt à l'entrée du
   gestionnaire, cause, fonction, ligne et adresse. Par OpenOCD, dans les deux modes de la
   ST-LINK : `hla_swd` (breakpoints) et `STLINK_DAP=1` (vector catch).
@@ -112,8 +114,10 @@ flashées (en RAM sur la N6), et la carte reçoit à la fin son firmware de test
 OpenOCD de Raspberry Pi), en `--batch`, par `configs/rp2350-zero.yaml` : une session par cœur,
 arrêt synchrone par les CTI à chaque breakpoint du cœur 0, trace des deux cœurs par la FIFO de
 capture (sans erreur, la fin au breakpoint ; le flux du cœur 0 identique à OpenCSD), reset avec
-les deux cœurs relancés, puis un cœur seul avec l'ITM par la même FIFO
-(`tests/artifacts/board-rp2350.json` ; [RP2350-Zero](RP2350-Zero#test-sur-carte)). Avec `-k probe`, le
+les deux cœurs relancés, puis un cœur seul avec l'ITM par la même FIFO (et une variable tracée
+par le DWT) (`tests/artifacts/board-rp2350.json` ; [RP2350-Zero](RP2350-Zero#test-sur-carte)) ; puis
+(`-k gui`, sous `xvfb-run`) la session GUI de la même configuration, toutes les vues relevées
+(`tests/artifacts/board-rp2350-gui.json`). Avec `-k probe`, le
 port de trace parallèle capturé par la sonde (firmware de la branche `feature/tpiu-capture`, démo à
 30 MHz de `configs/rp2350-zero-probe.yaml`) : exécutions décodées sans erreur jusqu'au breakpoint,
 identiques à OpenCSD, broches rendues à l'arrêt, firmware habituel remis ensuite
